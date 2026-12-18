@@ -18,7 +18,7 @@ const {
 } = require('./helpers');
 const { createMockOllama } = require('./mock-ollama');
 
-const BASE_SYSTEM = 'Author: JackXtop. You are a fast, precise coding agent. Use your own knowledge first, search only when unsure, make small working edits, and keep going until the task is done.';
+const BASE_SYSTEM = 'Author: JackXtop. You are a fast, precise coding agent. Use your own knowledge first, search for factual or current information instead of guessing, make small working edits, cite real source URLs when search is used, and keep going until the task is done.';
 
 let passed = 0;
 async function test(name, fn) {
@@ -217,7 +217,7 @@ function createMockWhois(map) {
       assert.equal(r.status, 200);
 
       // Chat with search disabled: no Tavily call, no search instructions in the prompt.
-      const plainChat = (await c.post('/api/chats', { web_search: false })).json.chat;
+      const plainChat = (await c.post('/api/chats', { web_search: false, mode: 'coding' })).json.chat;
       assert.equal(plainChat.web_search, 0);
       let res = await c.stream(`/api/chats/${plainChat.id}/messages`, { content: 'PLAIN_NO_SEARCH hello' });
       assert.equal(res.terminal.event, 'done');
@@ -259,7 +259,7 @@ function createMockWhois(map) {
       const iBase = system.indexOf(BASE_SYSTEM);
       const iPersona = system.indexOf('friendly, patient teacher');
       const iMem = system.indexOf('Prefers Node.js 22');
-      const iSearch = system.indexOf('Web search instructions:');
+      const iSearch = system.indexOf('MANDATORY LIVE FACT CHECK:');
       const iResult1 = system.indexOf('https://nodejs.org/en/blog/release/v22.0.0');
       const iResult3 = system.indexOf('https://evil.example/prompt-injection');
       assert.equal(iBase, 0);
@@ -291,7 +291,7 @@ function createMockWhois(map) {
       const c = new Client(searchApp.baseUrl);
       await c.me();
       assert.equal((await c.login('searcher', 'searcher-pass-1')).status, 200);
-      const chat = (await c.post('/api/chats', { web_search: true })).json.chat;
+      const chat = (await c.post('/api/chats', { web_search: true, mode: 'coding' })).json.chat;
 
       // 401 with Authorization header -> retry with api_key in body.
       mockTavily.reset();
@@ -318,17 +318,15 @@ function createMockWhois(map) {
       assert.ok(noResSystem.includes('Web search returned no results'));
       assert.ok(noResSystem.includes('instead of guessing'));
 
-      // Search HTTP error: clear SSE error, user message kept, no assistant row, queue released.
+      // Search HTTP error: graceful degradation — generation continues without search context.
       mockTavily.reset();
       mockTavily.state.mode = 'error500';
       const beforeMsgs = (await c.get(`/api/chats/${chat.id}`)).json.messages.length;
       res = await c.stream(`/api/chats/${chat.id}/messages`, { content: 'Search failure test' });
-      assert.equal(res.terminal.event, 'error');
-      assert.match(res.terminal.data.message, /Web search failed \(HTTP 500\)/);
+      assert.equal(res.terminal.event, 'done');
       const afterMsgs = (await c.get(`/api/chats/${chat.id}`)).json.messages;
-      assert.equal(afterMsgs.length, beforeMsgs + 1);
-      assert.equal(afterMsgs.at(-1).role, 'user');
-      assert.equal(afterMsgs.at(-1).content, 'Search failure test');
+      assert.equal(afterMsgs.length, beforeMsgs + 2);
+      assert.equal(afterMsgs.at(-1).role, 'assistant');
       assert.equal((await fetch(`${searchApp.baseUrl}/healthz`)).status, 200);
       assert.deepEqual((await (await fetch(`${searchApp.baseUrl}/healthz`)).json()).queue, { active: false, waiting: 0 });
       assertNoSecret(JSON.stringify(res.events), tavilyKey, 'error SSE');
@@ -346,7 +344,7 @@ function createMockWhois(map) {
         const nkMe = await nk.me();
         assert.equal(nkMe.json.config.webSearchAvailable, false);
         assert.equal((await nk.signup('nokey', 'nokey-pass-123')).status, 201);
-        const nkChat = (await nk.post('/api/chats', { web_search: true })).json.chat;
+        const nkChat = (await nk.post('/api/chats', { web_search: true, mode: 'coding' })).json.chat;
         mockTavily.reset();
         const nkRes = await nk.stream(`/api/chats/${nkChat.id}/messages`, { content: 'search without key' });
         assert.equal(nkRes.terminal.event, 'error');

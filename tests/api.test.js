@@ -19,7 +19,7 @@ const {
 } = require('./helpers');
 const { createMockOllama } = require('./mock-ollama');
 
-const BASE_SYSTEM = 'Author: JackXtop. You are a fast, precise coding agent. Use your own knowledge first, search only when unsure, make small working edits, and keep going until the task is done.';
+const BASE_SYSTEM = 'Author: JackXtop. You are a fast, precise coding agent. Use your own knowledge first, search for factual or current information instead of guessing, make small working edits, cite real source URLs when search is used, and keep going until the task is done.';
 const PASSWORD_ALICE = 'alice-strong-pass-1';
 
 let passed = 0;
@@ -169,8 +169,8 @@ function assertNoSecrets(text, secrets, label) {
       assert.match(me.json.csrfToken, /^[A-Za-z0-9_-]{43}$/);
       assert.equal(me.json.config.webSearchAvailable, false);
       assert.equal(me.json.config.model, 'godcoder');
-      assert.equal(me.json.config.contextWindow, 32768);
-      assert.equal(me.json.config.defaultMode, 'coding');
+      assert.equal(me.json.config.contextWindow, 131072);
+      assert.equal(me.json.config.defaultMode, 'general');
       assert.deepEqual(me.json.config.modes, ['coding', 'general']);
       assert.equal(me.json.device.strength, 'browser');
       assert.equal(me.json.device.weaker, true);
@@ -184,9 +184,9 @@ function assertNoSecrets(text, secrets, label) {
       const csrfCookie = rawSetCookies.find((s) => s.startsWith('gcw_csrf='));
       assert.ok(deviceCookie, 'device cookie set');
       assert.match(deviceCookie, /HttpOnly/);
-      assert.match(deviceCookie, /SameSite=Strict/);
+      assert.match(deviceCookie, /SameSite=Lax/);
       assert.ok(csrfCookie, 'csrf cookie set');
-      assert.match(csrfCookie, /SameSite=Strict/);
+      assert.match(csrfCookie, /SameSite=Lax/);
       assert.ok(!/HttpOnly/.test(csrfCookie), 'csrf cookie is readable by script');
       assert.equal(c.cookies.get('gcw_csrf'), me.json.csrfToken);
 
@@ -246,11 +246,11 @@ function assertNoSecrets(text, secrets, label) {
       assert.match(r.json.csrfToken, /^[A-Za-z0-9_-]{43}$/);
       assert.equal(r.json.settings.personality_preset, 'default');
       assert.equal(r.json.settings.memory_enabled, 1);
-      assert.equal(r.json.settings.default_mode, 'coding');
+      assert.equal(r.json.settings.default_mode, 'general');
       const sessionCookie = r.headers.getSetCookie().find((s) => s.startsWith('gcw_session='));
       assert.ok(sessionCookie);
       assert.match(sessionCookie, /HttpOnly/);
-      assert.match(sessionCookie, /SameSite=Strict/);
+      assert.match(sessionCookie, /SameSite=Lax/);
 
       const me = await alice.me();
       assert.equal(me.json.authenticated, true);
@@ -338,7 +338,7 @@ function assertNoSecrets(text, secrets, label) {
 
     await test('chat CRUD, streaming SSE, auto-title, search, rename, export, regenerate, edit-last', async () => {
       await mockReset();
-      let r = await alice.post('/api/chats', { web_search: false });
+      let r = await alice.post('/api/chats', { web_search: false, mode: 'coding' });
       assert.equal(r.status, 201);
       aliceChatId = r.json.chat.id;
       assert.equal(r.json.chat.title, 'New chat');
@@ -444,7 +444,7 @@ function assertNoSecrets(text, secrets, label) {
       assert.ok(!editMock.messages.some((m) => m.content === 'SECOND_MARKER beta searchterm'));
 
       // Empty chat operations fail cleanly.
-      const emptyChat = await alice.post('/api/chats', {});
+      const emptyChat = await alice.post('/api/chats', { web_search: false });
       const emptyId = emptyChat.json.chat.id;
       let emptyRegen = await alice.stream(`/api/chats/${emptyId}/regenerate`, {});
       assert.equal(emptyRegen.status, 400);
@@ -459,12 +459,12 @@ function assertNoSecrets(text, secrets, label) {
 
     await test('Coding and General (non-coding) modes switch prompts, carry identity, validate input and persist defaults', async () => {
       const me = await alice.me();
-      assert.equal(me.json.config.contextWindow, 32768);
-      assert.equal(me.json.config.defaultMode, 'coding');
+      assert.equal(me.json.config.contextWindow, 131072);
+      assert.equal(me.json.config.defaultMode, 'general');
       assert.deepEqual(me.json.config.modes, ['coding', 'general']);
 
       // Explicit General (non-coding) chat.
-      let r = await alice.post('/api/chats', { mode: 'general' });
+      let r = await alice.post('/api/chats', { mode: 'general', web_search: false });
       assert.equal(r.status, 201);
       assert.equal(r.json.chat.mode, 'general');
       const generalChatId = r.json.chat.id;
@@ -472,9 +472,9 @@ function assertNoSecrets(text, secrets, label) {
       let res = await alice.stream(`/api/chats/${generalChatId}/messages`, { content: 'GENERAL_MODE_PROBE hello' });
       assert.equal(res.terminal.event, 'done');
       let req = (await mockStats()).requests.at(-1);
-      assert.deepEqual(req.options, { num_ctx: 32768 });
+      assert.deepEqual(req.options, { num_ctx: 131072, temperature: 0.7 });
       let sys = req.messages[0].content;
-      assert.ok(sys.startsWith('Author: JackXtop. You are godcoder, a helpful general-purpose assistant created by Jack Scott.'));
+      assert.ok(sys.startsWith('Author: JackXtop. You are godcoder, a precise, helpful, and intelligent general-purpose assistant created by Jack Scott.'));
       assert.ok(sys.includes('model name is godcoder'));
       assert.ok(sys.includes('created by Jack Scott'));
       assert.ok(sys.includes('General mode (non-coding)'));
@@ -491,7 +491,7 @@ function assertNoSecrets(text, secrets, label) {
       res = await alice.stream(`/api/chats/${generalChatId}/messages`, { content: 'CODING_MODE_PROBE edit html5' });
       assert.equal(res.terminal.event, 'done');
       req = (await mockStats()).requests.at(-1);
-      assert.deepEqual(req.options, { num_ctx: 32768 });
+      assert.deepEqual(req.options, { num_ctx: 131072, temperature: 0.2 });
       sys = req.messages[0].content;
       assert.equal(sys.indexOf(BASE_SYSTEM), 0);
       assert.ok(sys.includes('created by Jack Scott'));
@@ -511,13 +511,13 @@ function assertNoSecrets(text, secrets, label) {
       r = await alice.put('/api/settings', { default_mode: 'general' });
       assert.equal(r.status, 200);
       assert.equal(r.json.settings.default_mode, 'general');
-      r = await alice.post('/api/chats', {});
+      r = await alice.post('/api/chats', { web_search: false });
       assert.equal(r.status, 201);
       assert.equal(r.json.chat.mode, 'general');
       const defaultGeneralChatId = r.json.chat.id;
       let detail = await alice.get(`/api/chats/${defaultGeneralChatId}`);
       assert.equal(detail.json.chat.mode, 'general');
-      assert.equal((await bob.get('/api/settings')).json.settings.default_mode, 'coding', 'mode default is per-user');
+      assert.equal((await bob.get('/api/settings')).json.settings.default_mode, 'general', 'mode default is per-user');
       assert.equal((await alice.patch(`/api/chats/${defaultGeneralChatId}`, { mode: 'coding' })).status, 200);
       detail = await alice.get(`/api/chats/${defaultGeneralChatId}`);
       assert.equal(detail.json.chat.mode, 'coding');
@@ -530,7 +530,7 @@ function assertNoSecrets(text, secrets, label) {
     });
 
     await test('cross-user isolation across chats, messages, searches, exports, memories and settings', async () => {
-      const bobChat = await bob.post('/api/chats', {});
+      const bobChat = await bob.post('/api/chats', { web_search: false });
       assert.equal(bobChat.status, 201);
       bobChatId = bobChat.json.chat.id;
       let r = await bob.stream(`/api/chats/${bobChatId}/messages`, { content: 'Bob private secret message' });
@@ -753,7 +753,7 @@ function assertNoSecrets(text, secrets, label) {
     });
 
     await test('streaming stop, client disconnect abort, mid-stream error and HTTP 500 error handling', async () => {
-      const stopChat = await alice.post('/api/chats', {});
+      const stopChat = await alice.post('/api/chats', { web_search: false });
       const stopChatId = stopChat.json.chat.id;
       await mockReset();
 
@@ -843,10 +843,10 @@ function assertNoSecrets(text, secrets, label) {
       let r = await carol.signup('carol', 'carol-strong-pass-1');
       assert.equal(r.status, 201);
 
-      const qChatA = (await alice.post('/api/chats', {})).json.chat.id;
-      const qChatB = (await bob.post('/api/chats', {})).json.chat.id;
-      const qChatB2 = (await bob.post('/api/chats', {})).json.chat.id;
-      const qChatC = (await carol.post('/api/chats', {})).json.chat.id;
+      const qChatA = (await alice.post('/api/chats', { web_search: false })).json.chat.id;
+      const qChatB = (await bob.post('/api/chats', { web_search: false })).json.chat.id;
+      const qChatB2 = (await bob.post('/api/chats', { web_search: false })).json.chat.id;
+      const qChatC = (await carol.post('/api/chats', { web_search: false })).json.chat.id;
       await mockReset();
 
       const pA = alice.stream(`/api/chats/${qChatA}/messages`, { content: 'SLOW_QUEUE A' });
@@ -942,7 +942,7 @@ function assertNoSecrets(text, secrets, label) {
         const la = new Client(limitsApp.baseUrl);
         await la.me();
         assert.equal((await la.signup('limiteda', 'limiteda-pass-1')).status, 201);
-        const chatA = (await la.post('/api/chats', {})).json.chat.id;
+        const chatA = (await la.post('/api/chats', { web_search: false })).json.chat.id;
         let r = await la.stream(`/api/chats/${chatA}/messages`, { content: 'first message' });
         assert.equal(r.terminal.event, 'done');
         r = await la.stream(`/api/chats/${chatA}/messages`, { content: 'second message' });
@@ -962,8 +962,8 @@ function assertNoSecrets(text, secrets, label) {
         const lc = new Client(limitsApp.baseUrl);
         await lc.me();
         assert.equal((await lc.signup('limitedc', 'limitedc-pass-1')).status, 201);
-        const chatB = (await lb.post('/api/chats', {})).json.chat.id;
-        const chatC = (await lc.post('/api/chats', {})).json.chat.id;
+        const chatB = (await lb.post('/api/chats', { web_search: false })).json.chat.id;
+        const chatC = (await lc.post('/api/chats', { web_search: false })).json.chat.id;
         await mockReset();
         const p1 = la.stream(`/api/chats/${chatA}/messages`, { content: 'SLOW_QUEUE hold' });
         await waitUntil(async () => (await mockStats()).active === 1);
@@ -1012,7 +1012,7 @@ function assertNoSecrets(text, secrets, label) {
         const c = new Client(downApp.baseUrl);
         await c.me();
         assert.equal((await c.signup('downuser', 'downuser-pass-1')).status, 201);
-        const chatId = (await c.post('/api/chats', {})).json.chat.id;
+        const chatId = (await c.post('/api/chats', { web_search: false })).json.chat.id;
         const fail = await c.stream(`/api/chats/${chatId}/messages`, { content: 'hello while ollama is down' });
         assert.equal(fail.status, 200);
         assert.equal(fail.terminal.event, 'error');
@@ -1046,7 +1046,7 @@ function assertNoSecrets(text, secrets, label) {
       });
       assert.equal(r.status, 200);
       await alice.post('/api/memories', { content: 'Remembers facts across restarts' });
-      const persistChat = (await alice.post('/api/chats', {})).json.chat.id;
+      const persistChat = (await alice.post('/api/chats', { web_search: false })).json.chat.id;
       const before = await alice.stream(`/api/chats/${persistChat}/messages`, { content: 'PERSIST_MARKER before restart' });
       assert.equal(before.terminal.event, 'done');
       const beforeChat = (await alice.get(`/api/chats/${persistChat}`)).json;
@@ -1181,7 +1181,7 @@ function assertNoSecrets(text, secrets, label) {
       await delClient.me();
       assert.equal((await delClient.signup('deleteme', 'deleteme-pass-1')).status, 201);
       const delUserId = (await delClient.me()).json.user.id;
-      const delChat = (await delClient.post('/api/chats', {})).json.chat.id;
+      const delChat = (await delClient.post('/api/chats', { web_search: false })).json.chat.id;
       assert.equal((await delClient.stream(`/api/chats/${delChat}/messages`, { content: 'delete me' })).terminal.event, 'done');
       assert.equal((await delClient.post('/api/memories', { content: 'fact to delete' })).status, 201);
       res = runAdmin(['delete', 'deleteme']);

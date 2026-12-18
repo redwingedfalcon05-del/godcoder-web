@@ -35,7 +35,7 @@ async function test(name, fn) {
   await test('base system prompt is the required Author string', () => {
     assert.equal(
       config.baseSystem,
-      'Author: JackXtop. You are a fast, precise coding agent. Use your own knowledge first, search only when unsure, make small working edits, and keep going until the task is done.'
+      'Author: JackXtop. You are a fast, precise coding agent. Use your own knowledge first, search for factual or current information instead of guessing, make small working edits, cite real source URLs when search is used, and keep going until the task is done.'
     );
     const prompt = chatLib.buildSystemPrompt({ settings: chatLib.defaultSettings(), memories: [] });
     assert.ok(prompt.startsWith(config.baseSystem));
@@ -80,7 +80,7 @@ async function test(name, fn) {
   await test('trimMessagesForContext keeps system prompt and newest messages within budget', () => {
     const system = config.baseSystem;
     const hugeHistory = [];
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 500; i++) {
       hugeHistory.push({ role: i % 2 === 0 ? 'user' : 'assistant', content: `turn-${i} ` + 'x'.repeat(900) });
     }
     hugeHistory.push({ role: 'user', content: 'LATEST_MESSAGE_MARKER' });
@@ -103,7 +103,7 @@ async function test(name, fn) {
   });
 
   await test('large context window default and mode-specific prompts include identity, safety, and HTML5/Java guidance', () => {
-    assert.equal(config.contextWindow, 32768);
+    assert.equal(config.contextWindow, 131072);
     assert.ok(config.outputReserveTokens >= 3072);
     assert.ok(chatLib.MODES.coding && chatLib.MODES.general);
 
@@ -146,7 +146,7 @@ async function test(name, fn) {
   });
 
   await test('callOllama sends num_ctx option without overriding Modelfile sampling', async () => {
-    assert.equal(config.contextWindow, 32768);
+    assert.equal(config.contextWindow, 131072);
     const server = require('node:http').createServer(async (req, res) => {
       let raw = '';
       for await (const chunk of req) raw += chunk;
@@ -164,7 +164,7 @@ async function test(name, fn) {
     try {
       const result = await chatLib.callOllama([{ role: 'user', content: 'hi' }]);
       const sent = JSON.parse(result.content);
-      assert.deepEqual(sent, { num_ctx: 32768 });
+      assert.deepEqual(sent, { num_ctx: 131072 });
     } finally {
       config.ollamaUrl = originalUrl;
       await new Promise((resolve) => server.close(resolve));
@@ -184,14 +184,14 @@ async function test(name, fn) {
     assert.throws(() => archiveSandbox.safeArchiveName(''), /invalid/i);
   });
 
-  await test('defaults include chat modes and normalize invalid values to coding', () => {
+  await test('defaults include chat modes and normalize invalid values to general', () => {
     const d = chatLib.defaultSettings();
-    assert.equal(d.default_mode, 'coding');
+    assert.equal(d.default_mode, 'general');
     assert.equal(chatLib.normalizeMode('general'), 'general');
     assert.equal(chatLib.normalizeMode('coding'), 'coding');
-    assert.equal(chatLib.normalizeMode('nonsense'), 'coding');
+    assert.equal(chatLib.normalizeMode('nonsense'), 'general');
     assert.equal(chatLib.normalizeSettings({ default_mode: 'general' }).default_mode, 'general');
-    assert.equal(chatLib.normalizeSettings({ default_mode: 'bogus' }).default_mode, 'coding');
+    assert.equal(chatLib.normalizeSettings({ default_mode: 'bogus' }).default_mode, 'general');
   });
 
   await test('auto title and remember parsing', () => {
