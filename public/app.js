@@ -302,7 +302,7 @@
     return mode === 'general' ? 'general' : 'coding';
   }
   function defaultMode() {
-    return normalizeMode((state.settings && state.settings.default_mode) || state.config.defaultMode || 'coding');
+    return normalizeMode((state.settings && state.settings.default_mode) || state.config.defaultMode || 'general');
   }
   function currentMode() {
     if (state.activeChat) return normalizeMode(state.activeChat.mode);
@@ -1584,7 +1584,7 @@
     closeAccountMenu();
     const s = state.settings || {};
     $('#setting-preset').value = s.personality_preset || 'default';
-    $('#setting-default-mode').value = s.default_mode || state.config.defaultMode || 'coding';
+    $('#setting-default-mode').value = s.default_mode || state.config.defaultMode || 'general';
     $('#setting-callme').value = s.call_me || '';
     $('#setting-length').value = s.response_length || 'normal';
     $('#setting-custom').value = s.custom_instructions || '';
