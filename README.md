@@ -1,4 +1,4 @@
-# godcoder Web
+# godcoder Web v1.5
 
 <p align="center">
   <strong>Private, self-hosted chat for Coding and General assistance</strong>

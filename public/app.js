@@ -54,7 +54,7 @@
     stopRequested: false,
     abortController: null,
     editing: null,
-    pendingWebSearch: false,
+    pendingWebSearch: true,
     pendingMode: null,
     chatError: null,
     lastSubmission: null,
@@ -611,7 +611,7 @@
     state.editing = null;
     state.chatError = null;
     state.lastSubmission = null;
-    state.pendingWebSearch = false;
+    state.pendingWebSearch = true;
     state.pendingMode = null;
     state.memorySuggestions = [];
     state.memoriesCache = [];
@@ -731,7 +731,7 @@
     state.live = null;
     state.editing = null;
     state.chatError = null;
-    state.pendingWebSearch = false;
+    state.pendingWebSearch = true;
     hideEditBanner();
     clearComposer();
     updateChatHeader();
