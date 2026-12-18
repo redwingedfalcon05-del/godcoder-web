@@ -11,7 +11,8 @@
   <img alt="License" src="https://img.shields.io/badge/License-TBD-ef6f6c?style=for-the-badge">
 </p>
 
-> **Companion repository:** [godcoder-opencode](https://github.com/redwingedfalcon05-del/godcoder-opencode)
+> **Companion repository:** [godcoder-opencode](https://github.com/redwingedfalcon05-del/godcoder-opencode)  
+> **Discord:** [Join the godcoder community](https://discord.gg/DBk585Hcry)
 
 ## Overview
 
