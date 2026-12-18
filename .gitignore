@@ -1,0 +1,22 @@
+# Secrets and local state
+.env
+.env.*
+!.env.example
+data/
+*.db
+*.db-*
+*.log
+
+# Runtime
+afterclean/
+node_modules/
+coverage/
+.DS_Store
+
+# Large model and archive files
+*.gguf
+*.safetensors
+*.zip
+*.7z
+*.tar
+*.tar.gz

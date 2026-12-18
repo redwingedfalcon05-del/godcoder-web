@@ -1,0 +1,14 @@
+[Unit]
+Description=godcoder Web (self-hosted private chat)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/jacks/godcoder-web
+ExecStart=/usr/bin/node /home/jacks/godcoder-web/server.js
+Restart=on-failure
+RestartSec=3
+# The app loads secrets from the git-ignored, mode-0600 .env file itself.
+
+[Install]
+WantedBy=default.target

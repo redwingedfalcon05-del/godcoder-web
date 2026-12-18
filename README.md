@@ -1,0 +1,99 @@
+# godcoder Web
+
+<p align="center">
+  <strong>Private, self-hosted chat for Coding and General assistance</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/redwingedfalcon05-del/godcoder-opencode"><img alt="OpenCode companion" src="https://img.shields.io/badge/Companion-godcoder_opencode-7aa7ff?style=for-the-badge"></a>
+  <img alt="Node.js" src="https://img.shields.io/badge/Node.js-24+-78e5c1?style=for-the-badge">
+  <img alt="Ollama" src="https://img.shields.io/badge/Ollama-local-111827?style=for-the-badge">
+  <img alt="License" src="https://img.shields.io/badge/License-TBD-ef6f6c?style=for-the-badge">
+</p>
+
+> **Companion repository:** [godcoder-opencode](https://github.com/redwingedfalcon05-del/godcoder-opencode)
+
+## Overview
+
+godcoder Web is a private, tailnet-friendly chat application designed for local AI use. It keeps accounts, settings, memories, chats, and credentials on the server and binds only to loopback interfaces.
+
+## Highlights
+
+- Coding and General mode per chat
+- HTML5 and Java coding instructions
+- 32K default context window
+- Streaming chat responses
+- Argon2id password hashing
+- CSRF protection and login rate limits
+- Per-device login protection
+- Per-user chat isolation and queue limits
+- Server-side Tavily web search
+- Image attachment analysis support
+- Sandboxed archive extraction limits
+- Modern admin dashboard
+- Tailscale tailnet-only routing
+- Markdown rendering and syntax highlighting
+
+## Requirements
+
+- Linux
+- Node.js 24+
+- Ollama
+- Optional: Tailscale
+- Optional: Tavily API key
+
+## Quick Start
+
+```bash
+cp .env.example .env
+chmod 600 .env
+npm install
+npm test
+./start.sh
+```
+
+Set strong values in `.env`, but never commit or print them:
+
+```bash
+APP_PORT=8444
+ADMIN_PORT=8442
+SESSION_SECRET=replace-with-a-long-random-secret-at-least-32-chars
+NUM_CTX=32768
+OLLAMA_MODEL=godcoder
+OLLAMA_URL=http://127.0.0.1:11434
+```
+
+## Archive Safety
+
+Archive extraction is deliberately bounded:
+
+- 1 GB compressed upload maximum
+- 5 GiB extracted-output maximum
+- 100,000 file maximum
+- 1 GiB maximum per file
+- 32-directory depth maximum
+- 10-minute extraction timeout
+- No symbolic links or special files
+- Traversal paths rejected
+- Output extracted in a sandboxed temporary directory
+- Partial output cleaned after success or failure
+
+## Admin Panel
+
+The admin panel listens only on `127.0.0.1:8442` by default. Credentials are configured separately and must not be committed.
+
+## Development
+
+```bash
+npm run check
+npm test
+./start-all.sh
+```
+
+## Security
+
+Do not publish `.env`, SQLite databases, backups, session secrets, API keys, or model credentials. The application is intended for private tailnet use and must not be exposed publicly unless additional hardening is reviewed.
+
+## Open Source
+
+This repository is open source. See the companion [godcoder-opencode](https://github.com/redwingedfalcon05-del/godcoder-opencode) repository for the OpenCode coding environment.
