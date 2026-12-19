@@ -181,6 +181,7 @@ function createMockWhois(map) {
   const tmpDir = makeTempDir('extras-');
   const baseEnv = {
     SESSION_SECRET: testSecret,
+    NODE_ENV: 'test',
     LOGIN_MAX_FAILURES: '500',
     LOGIN_LOCK_MINUTES: '1',
     LOGIN_IP_MAX_ATTEMPTS: '500',

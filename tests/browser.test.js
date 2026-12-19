@@ -84,6 +84,7 @@ function createMockTavily(apiKey) {
     env: {
       OLLAMA_URL: ollamaUrl,
       SESSION_SECRET: secret,
+      NODE_ENV: 'test',
       TAVILY_API_KEY: tavilyKey,
       TAVILY_API_URL: tavilyUrl,
       LOCK_LOGIN_TO_DEVICE: 'false',
@@ -195,7 +196,7 @@ function createMockTavily(apiKey) {
           cssApplied: getComputedStyle(document.body).backgroundColor,
         };
       })()`);
-      assert.equal(info.title, 'godcoder v1.6');
+      assert.equal(info.title, 'godcoder v2');
       assert.equal(info.secure, true);
       assert.equal(info.authVisible, true);
       assert.equal(info.mainHidden, true);

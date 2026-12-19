@@ -17,6 +17,7 @@ const {
   Client,
   adminEnv,
 } = require('./helpers');
+const config = require('../lib/config');
 const { createMockOllama } = require('./mock-ollama');
 
 const BASE_SYSTEM = 'Author: JackXtop. You are a fast, precise coding agent. Use your own knowledge first, search for factual or current information instead of guessing, make small working edits, cite real source URLs when search is used, and keep going until the task is done.';
@@ -77,6 +78,7 @@ function assertNoSecrets(text, secrets, label) {
   const commonEnv = {
     OLLAMA_URL: mockUrl,
     SESSION_SECRET: testSecret,
+    NODE_ENV: 'test',
     LOGIN_MAX_FAILURES: '3',
     LOGIN_LOCK_MINUTES: '1',
     LOGIN_IP_MAX_ATTEMPTS: '500',
@@ -358,7 +360,7 @@ function assertNoSecrets(text, secrets, label) {
       assert.ok(first.terminal.data.usage.promptEvalCount > 0);
 
       const firstMock = (await mockStats()).requests.at(-1);
-      assert.equal(firstMock.model, 'godcoder');
+      assert.equal(firstMock.model, config.modelCoding);
       assert.equal(firstMock.stream, true);
       assert.equal(firstMock.messages[0].role, 'system');
       assert.ok(firstMock.messages[0].content.startsWith(BASE_SYSTEM));

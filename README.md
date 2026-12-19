@@ -1,4 +1,4 @@
-# godcoder Web v1.5
+# godcoder Web v2
 
 <p align="center">
   <strong>Private, self-hosted chat for Coding and General assistance</strong>
@@ -21,6 +21,9 @@ godcoder Web is a private, tailnet-friendly chat application designed for local 
 ## Highlights
 
 - Coding and General mode per chat
+- Automatic web search in General mode when Tavily is configured
+- Coding mode search toggle defaults on, and live date/president checks always verify
+- Verified live answers with real source citations, or explicit unavailability
 - HTML5 and Java coding instructions
 - 32K default context window
 - Streaming chat responses
@@ -34,6 +37,13 @@ godcoder Web is a private, tailnet-friendly chat application designed for local 
 - Modern admin dashboard
 - Tailscale tailnet-only routing
 - Markdown rendering and syntax highlighting
+
+## What's New in v2
+
+- General mode runs web search automatically for every message when `TAVILY_API_KEY` is configured; its search indicator is locked on.
+- Coding mode keeps a manual search toggle that defaults to on, while live date and president questions are verified even if the toggle is off.
+- Current date and U.S. president answers come from the server UTC clock and official live sources; missing evidence reports that verification is unavailable instead of guessing.
+- The full test suite covers unit, API, archive, admin, and headless-browser behavior (47 tests).
 
 ## Requirements
 
