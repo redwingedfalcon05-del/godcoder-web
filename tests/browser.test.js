@@ -195,7 +195,7 @@ function createMockTavily(apiKey) {
           cssApplied: getComputedStyle(document.body).backgroundColor,
         };
       })()`);
-      assert.equal(info.title, 'godcoder v1.5');
+      assert.equal(info.title, 'godcoder v1.6');
       assert.equal(info.secure, true);
       assert.equal(info.authVisible, true);
       assert.equal(info.mainHidden, true);
@@ -718,20 +718,38 @@ function createMockTavily(apiKey) {
       await page.waitFor(`(async () => { const m = await fetch('/api/memories').then((r) => r.json()); return m.memories.length === 4 && m.memories.some((x) => x.content === 'Likes Rust for CLI tools'); })()`);
     });
 
-    await test('per-chat web search toggle works from the UI and keeps the key server-side', async () => {
+    await test('General mode auto-searches without manual toggle and the Coding mode toggle still works', async () => {
       await click('#new-chat-btn');
       await waitIdle();
-      const toggleBefore = await page.evaluate(`(() => ({
+      const autoState = await page.evaluate(`(() => {
+        const btn = document.querySelector('#web-search-toggle');
+        return {
+          checked: btn.getAttribute('aria-checked'),
+          disabled: btn.disabled,
+          label: btn.querySelector('span').textContent,
+          title: btn.title,
+        };
+      })()`);
+      assert.equal(autoState.checked, 'true');
+      assert.equal(autoState.disabled, true);
+      assert.equal(autoState.label, 'Auto search');
+      assert.match(autoState.title, /Automatic live web search/);
+
+      // Coding mode keeps the optional per-chat switch (default ON).
+      await setVal('#mode-select', 'coding');
+      await page.waitFor(`document.querySelector('#web-search-toggle').disabled === false`);
+      const codingBefore = await page.evaluate(`(() => ({
         checked: document.querySelector('#web-search-toggle').getAttribute('aria-checked'),
-        disabled: document.querySelector('#web-search-toggle').disabled,
+        label: document.querySelector('#web-search-toggle span').textContent,
       }))()`);
-      assert.equal(toggleBefore.checked, 'true');
-      assert.equal(toggleBefore.disabled, false);
-      // Toggle OFF then ON to verify the switch responds and persists.
+      assert.equal(codingBefore.checked, 'true');
+      assert.equal(codingBefore.label, 'Search the web');
       await click('#web-search-toggle');
       await page.waitFor(`document.querySelector('#web-search-toggle').getAttribute('aria-checked') === 'false'`);
       await click('#web-search-toggle');
       await page.waitFor(`document.querySelector('#web-search-toggle').getAttribute('aria-checked') === 'true'`);
+      await setVal('#mode-select', 'general');
+      await page.waitFor(`document.querySelector('#web-search-toggle').disabled === true`);
       // Verify the Tavily key is never embedded in the page DOM.
       const pageHtml = await page.evaluate(`document.documentElement.outerHTML`);
       assert.ok(!pageHtml.includes(tavilyKey), 'Tavily key never present in page DOM');

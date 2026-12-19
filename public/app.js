@@ -326,6 +326,7 @@
       chip.textContent = item.label;
       chip.setAttribute('data-prompt', item.prompt);
     });
+    updateWebSearchToggle();
   }
 
   /* ================= Toasts / modals / confirm ================= */
@@ -851,15 +852,24 @@
     const btn = $('#web-search-toggle');
     if (!btn) return;
     const available = Boolean(state.config.webSearchAvailable);
-    const active = state.activeChat ? Boolean(state.activeChat.web_search) : Boolean(state.pendingWebSearch);
-    btn.disabled = !available || state.streaming;
+    const autoGeneral = currentMode() === 'general';
+    const active = autoGeneral || (state.activeChat ? Boolean(state.activeChat.web_search) : Boolean(state.pendingWebSearch));
+    btn.disabled = autoGeneral || !available || state.streaming;
+    btn.classList.toggle('auto-always', autoGeneral);
     btn.setAttribute('aria-checked', active ? 'true' : 'false');
-    if (!available) btn.title = 'Web search is not configured on the server (TAVILY_API_KEY is not set).';
+    const label = btn.querySelector('span');
+    if (label) label.textContent = autoGeneral ? 'Auto search' : 'Search the web';
+    if (autoGeneral) {
+      btn.title = available
+        ? 'Automatic live web search is always ON in General mode'
+        : 'Automatic live web search is unavailable (TAVILY_API_KEY is not set)';
+    } else if (!available) btn.title = 'Web search is not configured on the server (TAVILY_API_KEY is not set).';
     else if (state.streaming) btn.title = 'Web search can be changed after the current reply.';
     else btn.title = active ? 'Web search is ON for this chat' : 'Search the web for this chat';
   }
 
   async function toggleWebSearch() {
+    if (currentMode() === 'general') return;
     if (!state.config.webSearchAvailable) {
       showToast('Web search is not configured on the server.', 'info');
       return;
@@ -1351,7 +1361,7 @@
     if (mode === 'send' && !chat) {
       try {
         const mode = currentMode();
-        const data = await api('/api/chats', { method: 'POST', body: { web_search: state.pendingWebSearch ? 1 : 0, mode } });
+        const data = await api('/api/chats', { method: 'POST', body: { web_search: mode === 'general' ? 1 : (state.pendingWebSearch ? 1 : 0), mode } });
         chat = data.chat;
         state.activeChat = chat;
         state.pendingWebSearch = Boolean(chat.web_search);

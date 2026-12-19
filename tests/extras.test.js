@@ -74,6 +74,28 @@ function createMockTavily(apiKey) {
       json(401, { detail: 'bad bearer token' });
       return;
     }
+    if (/site:whitehouse\.gov/i.test(String(body.query || ''))) {
+      json(200, {
+        results: [
+          {
+            title: 'Joe Biden is the current president',
+            url: 'https://example.com/stale-biden',
+            content: 'Joe Biden is the current president of the United States.',
+          },
+          {
+            title: 'President Donald J. Trump',
+            url: 'https://whitehouse.gov/administration/donald-j-trump',
+            content: '# Donald J. Trump 45th & 47th President of the United States President Donald J. Trump Official Presidential Portrait',
+          },
+          {
+            title: 'Donald J. Trump – The White House',
+            url: 'https://www.whitehouse.gov/presidents/donald-j-trump',
+            content: 'Donald J. Trump On January 20, 2025, Donald J. Trump became the 47th President of the United States.',
+          },
+        ],
+      });
+      return;
+    }
     json(200, {
       results: [
         {
@@ -285,6 +307,65 @@ function createMockWhois(map) {
       assertNoSecret(JSON.stringify(res.events), tavilyKey, 'search SSE');
       assertNoSecret(searchApp.output(), tavilyKey, 'server output');
       assertNoSecret(res.text || '', tavilyKey, 'raw SSE text');
+    });
+
+    await test('General mode auto-searches without manual toggling, and live president/date facts are verified deterministically', async () => {
+      mockTavily.reset();
+      mockOllama.reset();
+      const c = new Client(searchApp.baseUrl);
+      await c.me();
+      assert.equal((await c.login('searcher', 'searcher-pass-1')).status, 200);
+
+      // General mode searches automatically even when the stored per-chat flag is off.
+      const autoChat = (await c.post('/api/chats', { web_search: false, mode: 'general' })).json.chat;
+      assert.equal(autoChat.web_search, 0);
+      let res = await c.stream(`/api/chats/${autoChat.id}/messages`, { content: 'AUTO_SEARCH_PROBE tell me something current' });
+      assert.equal(res.terminal.event, 'done');
+      assert.equal(mockTavily.state.requests.length, 1);
+      assert.equal(mockTavily.state.requests[0].body.query, 'AUTO_SEARCH_PROBE tell me something current');
+      assert.ok(res.events.some((e) => e.event === 'search'));
+      const autoSystem = mockOllama.state.requests.at(-1).messages[0].content;
+      assert.ok(autoSystem.includes('MANDATORY LIVE FACT CHECK:'));
+      assert.ok(autoSystem.includes('https://nodejs.org/en/blog/release/v22.0.0'));
+
+      // Current-president question uses official White House search and ignores stale non-official results.
+      mockTavily.reset();
+      mockOllama.reset();
+      const presChat = (await c.post('/api/chats', { web_search: true, mode: 'general' })).json.chat;
+      res = await c.stream(`/api/chats/${presChat.id}/messages`, { content: "What's the president" });
+      assert.equal(res.terminal.event, 'done');
+      assert.equal(mockTavily.state.requests.length, 1);
+      assert.equal(mockTavily.state.requests[0].body.query, 'current president of the United States site:whitehouse.gov');
+      const presAnswer = res.terminal.data.message.content;
+      assert.match(presAnswer, /Donald J\. Trump/);
+      assert.match(presAnswer, /47th President/);
+      assert.match(presAnswer, /https:\/\/whitehouse\.gov\/administration\/donald-j-trump/);
+      assert.ok(!/Joe Biden/i.test(presAnswer));
+      assert.ok(!/example\.com/.test(presAnswer));
+      assert.equal(mockOllama.state.requests.length, 0, 'verified president fact must not come from model memory');
+
+      // Date question is answered from UTC system clock + live sources, not model memory.
+      mockTavily.reset();
+      mockOllama.reset();
+      const dateChat = (await c.post('/api/chats', { web_search: true, mode: 'general' })).json.chat;
+      res = await c.stream(`/api/chats/${dateChat.id}/messages`, { content: "What's today's date?" });
+      assert.equal(res.terminal.event, 'done');
+      assert.equal(mockOllama.state.requests.length, 0);
+      const expectedDate = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+      assert.ok(res.terminal.data.message.content.includes(expectedDate));
+      assert.match(res.terminal.data.message.content, /https:\/\/nodejs\.org\/en\/blog\/release\/v22\.0\.0/);
+
+      // Missing official evidence: say verification is unavailable instead of guessing.
+      mockTavily.reset();
+      mockOllama.reset();
+      mockTavily.state.mode = 'noresults';
+      const noEvidenceChat = (await c.post('/api/chats', { web_search: true, mode: 'general' })).json.chat;
+      res = await c.stream(`/api/chats/${noEvidenceChat.id}/messages`, { content: 'Who is the president?' });
+      assert.equal(res.terminal.event, 'done');
+      assert.match(res.terminal.data.message.content, /could not verify/i);
+      assert.ok(!/Biden|Trump/i.test(res.terminal.data.message.content));
+      assert.equal(mockOllama.state.requests.length, 0);
+      mockTavily.reset();
     });
 
     await test('web search supports body-key fallback, empty results, and graceful failures without a key leak', async () => {

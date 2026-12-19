@@ -784,6 +784,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .toggle-chip:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text); }
 .toggle-chip[aria-checked="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
 .toggle-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.toggle-chip.auto-always:disabled { opacity: 1; cursor: default; }
 .queue-status {
   font-size: 0.77rem;
   font-weight: 600;
