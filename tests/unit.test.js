@@ -343,6 +343,78 @@ async function test(name, fn) {
     expectIntent('How do I format a date in JavaScript?', 'time', false);
   });
 
+  await test('isGreetingMessage detects pure greetings and ignores real questions', () => {
+    for (const q of ['yo', 'yo bro', 'hi', 'Hi!', 'hello', 'hey', 'HEY THERE', 'hi there godcoder', 'hey buddy', 'hiya', 'howdy', 'sup', "what's up", 'whats up', 'good morning', 'good evening', 'good night', 'bye', 'thanks', 'thank you', 'see you later', 'ok', 'cool', 'hii', 'yo yo', 'hi godcoder', 'hello everyone', 'hey, how are you?', 'how are you doing today', "how's everything", 'hola', 'bonjour', 'hi 👋', '👋', '👋🏽']) {
+      assert.equal(chatLib.isGreetingMessage(q), true, `${JSON.stringify(q)} should be a greeting`);
+    }
+    for (const q of ['', 'hi, who is the president?', 'hey can you write Java code?', 'yo tell me the news', 'how do I center a div in CSS?', 'hello world program', 'good morning, what is the date?', 'ok write me Java code', 'thanks, now search the news']) {
+      assert.equal(chatLib.isGreetingMessage(q), false, `${JSON.stringify(q)} should not be a greeting`);
+    }
+  });
+
+  await test('isSearchWorthyMessage skips statements/greetings and flags questions, info requests, and live fragments', () => {
+    const worthy = [
+      'AUTO_SEARCH_PROBE tell me something current',
+      "What's the president",
+      "What's today's date?",
+      'Who is the president?',
+      'What is new in Node.js 22?',
+      'Tell me about the latest Node.js release',
+      'Show me today’s top news',
+      'Look up the current weather in Tokyo',
+      'Search for the latest AI news',
+      'I want to know the latest news',
+      'president of France',
+      'latest news',
+      'weather in Paris',
+      'current time',
+      'time in Tokyo',
+      "today's date",
+      'Can you tell me the latest news?',
+    ];
+    for (const q of worthy) {
+      assert.equal(chatLib.isSearchWorthyMessage(q), true, `${JSON.stringify(q)} should be search-worthy`);
+    }
+    const notWorthy = [
+      'I really enjoy pizza on Friday nights.',
+      'I had a good time today.',
+      'The current president is Donald Trump.',
+      'The weather is nice today.',
+      'I love the latest version of Node.js.',
+      'Search engines are useful.',
+      'Google is a search engine.',
+      'Google search is easy.',
+      'Search history is useful.',
+      'I want to build a search engine.',
+      'I need to search for a new job.',
+      'I went to the store today.',
+      'I updated my app yesterday.',
+      'Today is a good day.',
+      'Count from 1 to 80 one more time',
+      'Count from 1 to 80, and one more time today.',
+      'One more time',
+      'They tell me the current president is Donald Trump.',
+      'Tell me a story.',
+      'Tell me a joke',
+      'Can you write a poem about cats?',
+      'Write a short story about a dragon.',
+      'Give me a second.',
+      'Show me what you can do.',
+      'Tell me about yourself.',
+      'Who created you?',
+      "What's your model name?",
+      'Are you a search engine?',
+      'hi',
+      'hello',
+      'yo',
+      'good morning',
+      'thanks',
+    ];
+    for (const q of notWorthy) {
+      assert.equal(chatLib.isSearchWorthyMessage(q), false, `${JSON.stringify(q)} should not be search-worthy`);
+    }
+  });
+
   await test('formatDateAnswer returns UTC date and optional time', () => {
     const dateOnly = chatLib.formatDateAnswer([], { includeDate: true, includeTime: false });
     assert.ok(dateOnly.includes("Today's date is"));

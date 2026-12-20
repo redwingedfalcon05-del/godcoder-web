@@ -21,7 +21,7 @@ godcoder Web is a private, tailnet-friendly chat application designed for local 
 ## Highlights
 
 - Coding and General mode per chat
-- Automatic web search in General mode when Tavily is configured
+- Automatic web search in General mode for questions and live facts when Tavily is configured
 - Coding mode search toggle defaults on, and live date/president checks always verify
 - Verified live answers with real source citations, or explicit unavailability
 - HTML5 and Java coding instructions
@@ -40,10 +40,19 @@ godcoder Web is a private, tailnet-friendly chat application designed for local 
 
 ## What's New in v2
 
-- General mode runs web search automatically for every message when `TAVILY_API_KEY` is configured; its search indicator is locked on.
+- General mode runs web search automatically when Tavily is configured for questions, info requests, and live-fact topics; plain statements and greetings skip search.
 - Coding mode keeps a manual search toggle that defaults to on, while live date and president questions are verified even if the toggle is off.
 - Current date and U.S. president answers come from the server UTC clock and official live sources; missing evidence reports that verification is unavailable instead of guessing.
-- The full test suite covers unit, API, archive, admin, and headless-browser behavior (53 tests).
+- The full test suite covers unit, API, archive, admin, and headless-browser behavior (57 tests).
+
+## What's New in v2.1.1
+
+- Bumped to version 2.1.1
+- Greeting-only messages (`yo`, `hi`, `hello`, `hey`, `sup`, `good morning`, `what's up`, etc.) no longer trigger web search in General mode or with the Coding search toggle on
+- General-mode statements skip web search even when search is configured or the per-chat flag is on; questions, info requests, and live-fact queries still search
+- Coding-mode statements that merely mention live words (such as `time`, `today`, or `president`) no longer trigger search when the manual toggle is off; real date and president questions still verify
+- Faster token streaming: live previews skip repeated syntax highlighting and coalesce DOM updates, background auto-memory extraction waits until generation is idle, and Ollama keeps the model loaded between turns
+- Added search-gating, greeting, statement, and streaming regression tests (57 tests total)
 
 ## What's New in v2.0.1
 

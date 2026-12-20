@@ -719,6 +719,25 @@ function createMockTavily(apiKey) {
       await page.waitFor(`(async () => { const m = await fetch('/api/memories').then((r) => r.json()); return m.memories.length === 4 && m.memories.some((x) => x.content === 'Likes Rust for CLI tools'); })()`);
     });
 
+    await test('General statements stream without web search while General questions still search', async () => {
+      await click('#new-chat-btn');
+      await waitIdle();
+      const before = mockTavily.state.requests.length;
+      await sendMessage('I really enjoy pizza on Friday nights.');
+      await page.waitFor(`!document.querySelector('.message.live') && document.querySelectorAll('#messages .message-assistant:not(.live)').length === 1`);
+      await waitIdle();
+      assert.equal(mockTavily.state.requests.length, before, 'General statement must not call Tavily');
+      const statementReply = await page.evaluate(`document.querySelector('#messages .message-assistant .markdown-body').textContent`);
+      assert.match(statementReply, /mock-reply-/);
+
+      await click('#new-chat-btn');
+      await waitIdle();
+      await sendMessage('What is the latest Node.js release?');
+      await page.waitFor(`!document.querySelector('.message.live') && document.querySelectorAll('#messages .message-assistant:not(.live)').length === 1`);
+      await waitIdle();
+      assert.equal(mockTavily.state.requests.length, before + 1, 'General question should call Tavily');
+    });
+
     await test('General mode auto-searches without manual toggle and the Coding mode toggle still works', async () => {
       await click('#new-chat-btn');
       await waitIdle();
@@ -735,6 +754,7 @@ function createMockTavily(apiKey) {
       assert.equal(autoState.disabled, true);
       assert.equal(autoState.label, 'Auto search');
       assert.match(autoState.title, /Automatic live web search/);
+      assert.match(autoState.title, /plain statements skip search/);
 
       // Coding mode keeps the optional per-chat switch (default ON).
       await setVal('#mode-select', 'coding');

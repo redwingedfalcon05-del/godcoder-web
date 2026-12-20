@@ -329,6 +329,24 @@ function createMockWhois(map) {
       assert.ok(autoSystem.includes('MANDATORY LIVE FACT CHECK:'));
       assert.ok(autoSystem.includes('https://nodejs.org/en/blog/release/v22.0.0'));
 
+      // Greeting-only messages skip automatic web search entirely.
+      mockTavily.reset();
+      mockOllama.reset();
+      const greetGeneralChat = (await c.post('/api/chats', { web_search: false, mode: 'general' })).json.chat;
+      res = await c.stream(`/api/chats/${greetGeneralChat.id}/messages`, { content: 'yo' });
+      assert.equal(res.terminal.event, 'done');
+      assert.equal(mockTavily.state.requests.length, 0, 'General greeting must not search the web');
+      assert.ok(!res.events.some((e) => e.event === 'search'), 'General greeting must not emit a search event');
+
+      // Greetings also skip search in Coding mode even when the manual search toggle is on.
+      mockTavily.reset();
+      mockOllama.reset();
+      const greetCodingChat = (await c.post('/api/chats', { web_search: true, mode: 'coding' })).json.chat;
+      res = await c.stream(`/api/chats/${greetCodingChat.id}/messages`, { content: 'hi' });
+      assert.equal(res.terminal.event, 'done');
+      assert.equal(mockTavily.state.requests.length, 0, 'Coding greeting must not search the web');
+      assert.ok(!res.events.some((e) => e.event === 'search'), 'Coding greeting must not emit a search event');
+
       // Current-president question uses official White House search and ignores stale non-official results.
       mockTavily.reset();
       mockOllama.reset();
@@ -367,6 +385,68 @@ function createMockWhois(map) {
       assert.ok(!/Biden|Trump/i.test(res.terminal.data.message.content));
       assert.equal(mockOllama.state.requests.length, 0);
       mockTavily.reset();
+    });
+
+    await test('General statements skip web search while questions still search, and Coding time statements skip with toggle off', async () => {
+      const c = new Client(searchApp.baseUrl);
+      await c.me();
+      assert.equal((await c.login('searcher', 'searcher-pass-1')).status, 200);
+
+      // UI-created General chats store web_search=1; plain statements still must not search.
+      for (const statement of [
+        'I really enjoy pizza on Friday nights.',
+        'I had a good time today.',
+        'The current president is Donald Trump.',
+        'Search engines are useful.',
+      ]) {
+        mockTavily.reset();
+        mockOllama.reset();
+        const chat = (await c.post('/api/chats', { web_search: true, mode: 'general' })).json.chat;
+        assert.equal(chat.web_search, 1);
+        const res = await c.stream(`/api/chats/${chat.id}/messages`, { content: statement });
+        assert.equal(res.terminal.event, 'done', statement);
+        assert.equal(mockTavily.state.requests.length, 0, `statement should not search: ${statement}`);
+        assert.ok(!res.events.some((e) => e.event === 'search'), statement);
+        assert.ok(mockOllama.state.requests.length >= 1, 'statement answered by model');
+        const system = mockOllama.state.requests.at(-1).messages[0].content;
+        assert.ok(!system.includes('MANDATORY LIVE FACT CHECK:'), statement);
+      }
+
+      // General info requests still search and inject live results.
+      mockTavily.reset();
+      mockOllama.reset();
+      const questionChat = (await c.post('/api/chats', { web_search: false, mode: 'general' })).json.chat;
+      let res = await c.stream(`/api/chats/${questionChat.id}/messages`, { content: 'Tell me the latest news about Node.js' });
+      assert.equal(res.terminal.event, 'done');
+      assert.equal(mockTavily.state.requests.length, 1);
+      assert.ok(res.events.some((e) => e.event === 'search'));
+      assert.ok(mockOllama.state.requests.at(-1).messages[0].content.includes('MANDATORY LIVE FACT CHECK:'));
+
+      // Coding with the manual toggle off: live-keyword statements must not search.
+      for (const statement of [
+        'Count from 1 to 80, and one more time today.',
+        'I had a good time today.',
+        'The current president is Donald Trump.',
+      ]) {
+        mockTavily.reset();
+        mockOllama.reset();
+        const chat = (await c.post('/api/chats', { web_search: false, mode: 'coding' })).json.chat;
+        const res = await c.stream(`/api/chats/${chat.id}/messages`, { content: statement });
+        assert.equal(res.terminal.event, 'done', statement);
+        assert.equal(mockTavily.state.requests.length, 0, `coding toggle-off statement must not search: ${statement}`);
+        assert.ok(!res.events.some((e) => e.event === 'search'), statement);
+      }
+
+      // Coding with the manual toggle off: real date questions are still verified deterministically.
+      mockTavily.reset();
+      mockOllama.reset();
+      const dateChat = (await c.post('/api/chats', { web_search: false, mode: 'coding' })).json.chat;
+      res = await c.stream(`/api/chats/${dateChat.id}/messages`, { content: "What's today's date?" });
+      assert.equal(res.terminal.event, 'done');
+      assert.equal(mockTavily.state.requests.length, 1);
+      assert.equal(mockOllama.state.requests.length, 0);
+      const expectedDate = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+      assert.ok(res.terminal.data.message.content.includes(expectedDate));
     });
 
     await test('web search supports body-key fallback, empty results, and graceful failures without a key leak', async () => {

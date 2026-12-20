@@ -418,7 +418,7 @@
     return escapeHtml(html);
   }
 
-  function renderMarkdownInto(el, md) {
+  function renderMarkdownInto(el, md, { live = false } = {}) {
     el.replaceChildren();
     const clean = sanitizeHtml(parseMarkdown(md));
     const template = document.createElement('template');
@@ -440,9 +440,9 @@
       const rawText = (code ? code.textContent : pre.textContent) || '';
       let label = 'text';
       let highlighted = '';
-      if (window.hljs) {
-        const langClass = code ? Array.from(code.classList).find((c) => c.startsWith('language-')) : null;
-        const lang = langClass ? langClass.slice('language-'.length).toLowerCase() : '';
+      const langClass = code ? Array.from(code.classList).find((c) => c.startsWith('language-')) : null;
+      const lang = langClass ? langClass.slice('language-'.length).toLowerCase() : '';
+      if (!live && window.hljs) {
         try {
           if (lang && typeof window.hljs.getLanguage === 'function' && window.hljs.getLanguage(lang)) {
             highlighted = window.hljs.highlight(rawText, { language: lang }).value;
@@ -456,6 +456,7 @@
           highlighted = escapeHtml(rawText);
         }
       } else {
+        if (live && lang) label = lang;
         highlighted = escapeHtml(rawText);
       }
       const wrapper = document.createElement('div');
@@ -861,7 +862,7 @@
     if (label) label.textContent = autoGeneral ? 'Auto search' : 'Search the web';
     if (autoGeneral) {
       btn.title = available
-        ? 'Automatic live web search is always ON in General mode'
+        ? 'Automatic live web search for questions and current topics in General mode; plain statements skip search'
         : 'Automatic live web search is unavailable (TAVILY_API_KEY is not set)';
     } else if (!available) btn.title = 'Web search is not configured on the server (TAVILY_API_KEY is not set).';
     else if (state.streaming) btn.title = 'Web search can be changed after the current reply.';
@@ -1153,7 +1154,7 @@
     if (state.live && state.live.content) {
       const content = document.createElement('div');
       content.className = 'message-content markdown-body live-content';
-      renderMarkdownInto(content, state.live.content);
+      renderMarkdownInto(content, state.live.content, { live: true });
       main.appendChild(content);
     } else {
       const status = document.createElement('div');
@@ -1218,7 +1219,7 @@
         el.className = 'message-content markdown-body live-content';
         main.appendChild(el);
       }
-      renderMarkdownInto(el, state.live.content);
+      renderMarkdownInto(el, state.live.content, { live: true });
     } else if (contentEl) {
       const status = document.createElement('div');
       status.className = 'live-status';
@@ -1235,12 +1236,12 @@
     if (stick) scrollToBottom(true);
   }
 
-  function scheduleLiveRender() {
+  function scheduleLiveRender(immediate = false) {
     if (state.liveRenderTimer) return;
     state.liveRenderTimer = setTimeout(() => {
       state.liveRenderTimer = null;
       renderLiveOnly();
-    }, 70);
+    }, immediate ? 0 : 70);
   }
 
   /* ================= Composer / generation ================= */
@@ -1466,11 +1467,15 @@
       },
       delta(data) {
         if (!state.live) return;
+        const firstChunk = !state.live.content;
         state.live.phase = 'streaming';
         state.live.status = '';
         state.live.content += data.text || '';
-        updateComposerState();
-        scheduleLiveRender();
+        if (firstChunk) {
+          const qs = $('#queue-status');
+          if (qs) { qs.textContent = ''; qs.classList.add('hidden'); }
+        }
+        scheduleLiveRender(firstChunk);
       },
       reset(data) {
         if (!state.live) return;
