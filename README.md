@@ -48,8 +48,7 @@ godcoder Web is a private, tailnet-friendly chat application designed for local 
 ## What's New in v2.0.1
 
 - Bumped to version 2.0.1
-- Added Ollama model installation instructions (pull `qwen2.5:7b` for General, `qwen2.5-coder:7b` for Coding)
-- Per-mode model config via `OLLAMA_MODEL_GENERAL` and `OLLAMA_MODEL_CODING`
+- Added Ollama model installation instructions for the `godcoder` model
 
 ## Requirements
 
@@ -61,31 +60,40 @@ godcoder Web is a private, tailnet-friendly chat application designed for local 
 
 ## Install the Ollama Model
 
-The app needs a local Ollama model to generate answers. Install Ollama, then pull the models used by Coding and General mode:
+The app needs a local Ollama model to generate answers. Install Ollama, then create the `godcoder` model:
 
 ```bash
 # Install Ollama (if not already installed)
 curl -fsSL https://ollama.com/install.sh | sh
 
-# Pull the models (General uses qwen2.5:7b, Coding uses qwen2.5-coder:7b)
+# Pull your base model (for example qwen2.5-coder:7b)
+ollama pull qwen2.5-coder:7b
+
+# Create the godcoder model from the base blob
+ollama create godcoder -f Modelfile
+```
+
+where `Modelfile` contains `FROM qwen2.5-coder:7b` (or whatever base model you want `godcoder` built on).
+
+The app uses the model name `godcoder` by default. Set this in your `.env` (never commit `.env`):
+
+```bash
+OLLAMA_MODEL=godcoder
+OLLAMA_URL=http://127.0.0.1:11434
+```
+
+If you want to use different base models for General vs Coding mode, pull them separately and set per-mode overrides:
+
+```bash
 ollama pull qwen2.5:7b
 ollama pull qwen2.5-coder:7b
 ```
-
-The app keeps the model name `godcoder` by default. To use the 7B models above, set these in your `.env` (never commit `.env`):
 
 ```bash
 OLLAMA_MODEL_GENERAL=qwen2.5:7b
 OLLAMA_MODEL_CODING=qwen2.5-coder:7b
 ```
 
-If you prefer to keep the single `godcoder` model name, create an Ollama model from one of the pulled blobs:
-
-```bash
-ollama create godcoder -f Modelfile
-```
-
-where `Modelfile` contains `FROM qwen2.5-coder:7b` (or your preferred base). Then leave `OLLAMA_MODEL=godcoder` in `.env`.
 
 
 ## Quick Start
