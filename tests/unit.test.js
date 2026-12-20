@@ -322,6 +322,91 @@ async function test(name, fn) {
     }
   });
 
+  await test('detectLiveIntent classifies date, time, president, and identity questions', () => {
+    const expectIntent = (q, key, value) => {
+      const intent = chatLib.detectLiveIntent(q);
+      assert.equal(intent[key], value, `${JSON.stringify(q)}.${key} should be ${value}`);
+    };
+    expectIntent("What's today's date?", 'date', true);
+    expectIntent("What day is it today?", 'date', true);
+    expectIntent("What's today's date and the current UTC time?", 'date', true);
+    expectIntent("What's today's date and the current UTC time?", 'time', true);
+    expectIntent('What time is it in UTC right now?', 'time', true);
+    expectIntent('Who is the current president of the United States?', 'president', true);
+    expectIntent('Who is the president of France?', 'otherPresident', true);
+    expectIntent('Who is the vice president?', 'vicePresident', true);
+    expectIntent('Who is the 46th president?', 'historicalPresident', true);
+    expectIntent('Who is the 46th president?', 'ordinalPresident', 46);
+    expectIntent('Who was the president in 2020?', 'historicalPresident', true);
+    expectIntent('Who created you and what is your model name?', 'president', false);
+    expectIntent('How do I format a date in JavaScript?', 'date', false);
+    expectIntent('How do I format a date in JavaScript?', 'time', false);
+  });
+
+  await test('formatDateAnswer returns UTC date and optional time', () => {
+    const dateOnly = chatLib.formatDateAnswer([], { includeDate: true, includeTime: false });
+    assert.ok(dateOnly.includes("Today's date is"));
+    assert.ok(dateOnly.includes('(UTC)'));
+    const dateTime = chatLib.formatDateAnswer([], { includeDate: true, includeTime: true });
+    assert.ok(dateTime.includes("Today's date is"));
+    assert.ok(dateTime.includes('UTC time'));
+    const timeOnly = chatLib.formatDateAnswer([], { includeDate: false, includeTime: true });
+    assert.ok(timeOnly.includes('UTC time'));
+    assert.ok(!timeOnly.includes("Today's date is"));
+  });
+
+  await test('requested length helpers parse digits and number words', () => {
+    const bullets = (q) => chatLib.requestedBulletCount(q);
+    const sentences = (q) => chatLib.requestedSentenceCount(q);
+    assert.equal(bullets('Explain let vs const in 3 bullets.'), 3);
+    assert.equal(bullets('Give five bullets.'), 5);
+    assert.equal(bullets('Tell me about Jupiter.'), null);
+    assert.equal(sentences('Explain in two sentences why the sky is blue.'), 2);
+    assert.equal(sentences('Say it in one sentence.'), 1);
+    assert.equal(sentences('Write a function.'), null);
+  });
+
+  await test('assessGeneralReply flags wrong length and meta commentary', () => {
+    const codingQuestions = [
+      ['How many bullets?', 'Give me exactly 3 bullets about the moon.\n\n1. Moon.\n2. Moon.\n3. Moon.'],
+      ['two sentences', 'Explain in two sentences why the sky is blue.\nThe sky is blue.\nThat is all.'],
+    ];
+    const bad = chatLib.assessGeneralReply('Explain in two sentences why the sky is blue.', 'The sky is blue because of Rayleigh scattering.');
+    assert.ok(bad.some((i) => i.includes('1 sentence') || i.includes('sentence')), JSON.stringify(bad));
+    const metaBad = chatLib.assessGeneralReply('What is the largest planet?', 'Jupiter is the largest planet.\nThis is a factual question about astronomy; no coding is needed.');
+    assert.ok(metaBad.some((i) => i.includes('meta commentary')), JSON.stringify(metaBad));
+    const officialBad = chatLib.assessGeneralReply('What is the capital of Australia?', 'Canberra is the capital. This is verified from official government sources.');
+    assert.ok(officialBad.some((i) => i.includes('official government without citing')), JSON.stringify(officialBad));
+  });
+
+  await test('normalizeGeneralOutput strips identity citations and mode meta', () => {
+    const identity = chatLib.normalizeGeneralOutput(
+      'Who created you?',
+      'I was created by Jack Scott.\n\nSource: https://news.ycombinator.com/item?id=1'
+    );
+    assert.equal(identity, 'I was created by Jack Scott.');
+    const noMeta = chatLib.normalizeGeneralOutput('What is the largest planet?', 'Jupiter is the largest planet.\nThis is a factual question about astronomy; no coding is needed.');
+    assert.ok(!/no coding/i.test(noMeta), noMeta);
+  });
+
+  await test('assessCodingReply detects renamed parameters and missing names', () => {
+    const renamed = chatLib.assessCodingReply(
+      'Fix this JavaScript function so it returns only even numbers: function evens(a){ return a.filter(n => n % 2); } Return only the corrected function.',
+      'function evens(arr) { return arr.filter(n => n % 2 === 0); }'
+    );
+    assert.ok(renamed.some((i) => i.includes('parameter name(s)')), JSON.stringify(renamed));
+    const missing = chatLib.assessCodingReply(
+      'Write a complete Java method titleCase(String input) that capitalizes both parts of hyphenated words.',
+      'public static String toTitleCase(String input) { return input; }'
+    );
+    assert.ok(missing.some((i) => i.includes('titleCase')), JSON.stringify(missing));
+    const missingHyphen = chatLib.assessCodingReply(
+      'Write a complete Java method titleCase(String input) that capitalizes both parts of hyphenated words.',
+      'public static String titleCase(String input) { return input; }'
+    );
+    assert.ok(missingHyphen.some((i) => i.includes('hyphenated')), JSON.stringify(missingHyphen));
+  });
+
   console.log(`\n${passed} unit tests passed.`);
 })().catch((err) => {
   console.error(err && err.stack ? err.stack : err);

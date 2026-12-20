@@ -1472,6 +1472,22 @@
         updateComposerState();
         scheduleLiveRender();
       },
+      reset(data) {
+        if (!state.live) return;
+        state.live.phase = 'thinking';
+        state.live.status = 'Refining the answer…';
+        state.live.content = (data && data.text) || '';
+        updateComposerState();
+        scheduleLiveRender();
+      },
+      replace(data) {
+        if (!state.live) return;
+        state.live.phase = 'streaming';
+        state.live.status = '';
+        state.live.content = (data && data.text) || '';
+        updateComposerState();
+        scheduleLiveRender();
+      },
       memory(data) {
         if (data && data.saved && data.memory) {
           showToast(`Saved to memory: ${data.memory.content}`, 'success');

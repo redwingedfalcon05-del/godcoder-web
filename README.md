@@ -43,12 +43,12 @@ godcoder Web is a private, tailnet-friendly chat application designed for local 
 - General mode runs web search automatically for every message when `TAVILY_API_KEY` is configured; its search indicator is locked on.
 - Coding mode keeps a manual search toggle that defaults to on, while live date and president questions are verified even if the toggle is off.
 - Current date and U.S. president answers come from the server UTC clock and official live sources; missing evidence reports that verification is unavailable instead of guessing.
-- The full test suite covers unit, API, archive, admin, and headless-browser behavior (47 tests).
+- The full test suite covers unit, API, archive, admin, and headless-browser behavior (53 tests).
 
 ## What's New in v2.0.1
 
 - Bumped to version 2.0.1
-- Added Ollama model installation instructions for the `godcoder` model
+- Added a complete `godcoder` model installation tutorial and shipped the model definition in [`ollama/Modelfile`](ollama/Modelfile)
 
 ## Requirements
 
@@ -58,22 +58,25 @@ godcoder Web is a private, tailnet-friendly chat application designed for local 
 - Optional: Tailscale
 - Optional: Tavily API key
 
-## Install the Ollama Model
+## Install the godcoder Model
 
-The app needs a local Ollama model to generate answers. Install Ollama, then create the `godcoder` model:
+godcoder runs locally with [Ollama](https://ollama.com). The full model definition is included in this repository at [`ollama/Modelfile`](ollama/Modelfile).
 
 ```bash
-# Install Ollama (if not already installed)
+# 1. Install Ollama (skip if already installed)
 curl -fsSL https://ollama.com/install.sh | sh
 
-# Pull your base model (for example qwen2.5-coder:7b)
-ollama pull qwen2.5-coder:7b
+# 2. Put the godcoder model file (godcoder-Q4_K_M.gguf) next to Modelfile
+cd ollama
 
-# Create the godcoder model from the base blob
+# 3. Create the godcoder model
 ollama create godcoder -f Modelfile
+
+# 4. Verify
+ollama run godcoder "hello"
 ```
 
-where `Modelfile` contains `FROM qwen2.5-coder:7b` (or whatever base model you want `godcoder` built on).
+The Modelfile configures the godcoder system prompt, ChatML template, and generation settings (`temperature 0.2`, `top_p 0.9`, `top_k 40`, `repeat_penalty 1.1`, `num_ctx 16384`).
 
 The app uses the model name `godcoder` by default. Set this in your `.env` (never commit `.env`):
 
@@ -82,19 +85,7 @@ OLLAMA_MODEL=godcoder
 OLLAMA_URL=http://127.0.0.1:11434
 ```
 
-If you want to use different base models for General vs Coding mode, pull them separately and set per-mode overrides:
-
-```bash
-ollama pull qwen2.5:7b
-ollama pull qwen2.5-coder:7b
-```
-
-```bash
-OLLAMA_MODEL_GENERAL=qwen2.5:7b
-OLLAMA_MODEL_CODING=qwen2.5-coder:7b
-```
-
-
+`OLLAMA_MODEL_GENERAL` and `OLLAMA_MODEL_CODING` default to `OLLAMA_MODEL`, so both Coding and General mode use `godcoder` unless you override them.
 
 ## Quick Start
 
