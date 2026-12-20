@@ -45,6 +45,12 @@ godcoder Web is a private, tailnet-friendly chat application designed for local 
 - Current date and U.S. president answers come from the server UTC clock and official live sources; missing evidence reports that verification is unavailable instead of guessing.
 - The full test suite covers unit, API, archive, admin, and headless-browser behavior (47 tests).
 
+## What's New in v2.0.1
+
+- Bumped to version 2.0.1
+- Added Ollama model installation instructions (pull `qwen2.5:7b` for General, `qwen2.5-coder:7b` for Coding)
+- Per-mode model config via `OLLAMA_MODEL_GENERAL` and `OLLAMA_MODEL_CODING`
+
 ## Requirements
 
 - Linux
@@ -52,6 +58,35 @@ godcoder Web is a private, tailnet-friendly chat application designed for local 
 - Ollama
 - Optional: Tailscale
 - Optional: Tavily API key
+
+## Install the Ollama Model
+
+The app needs a local Ollama model to generate answers. Install Ollama, then pull the models used by Coding and General mode:
+
+```bash
+# Install Ollama (if not already installed)
+curl -fsSL https://ollama.com/install.sh | sh
+
+# Pull the models (General uses qwen2.5:7b, Coding uses qwen2.5-coder:7b)
+ollama pull qwen2.5:7b
+ollama pull qwen2.5-coder:7b
+```
+
+The app keeps the model name `godcoder` by default. To use the 7B models above, set these in your `.env` (never commit `.env`):
+
+```bash
+OLLAMA_MODEL_GENERAL=qwen2.5:7b
+OLLAMA_MODEL_CODING=qwen2.5-coder:7b
+```
+
+If you prefer to keep the single `godcoder` model name, create an Ollama model from one of the pulled blobs:
+
+```bash
+ollama create godcoder -f Modelfile
+```
+
+where `Modelfile` contains `FROM qwen2.5-coder:7b` (or your preferred base). Then leave `OLLAMA_MODEL=godcoder` in `.env`.
+
 
 ## Quick Start
 
