@@ -404,6 +404,14 @@ async function test(name, fn) {
       'Who created you?',
       "What's your model name?",
       'Are you a search engine?',
+      'Are you ChatGPT?',
+      'are you chatgpt',
+      'Are you made by OpenAI?',
+      'Is this GPT-4?',
+      'Are you Qwen?',
+      'Do you come from Anthropic?',
+      'are you really Gemini?',
+      'were you built by Meta?',
       'hi',
       'hello',
       'yo',
@@ -413,6 +421,42 @@ async function test(name, fn) {
     for (const q of notWorthy) {
       assert.equal(chatLib.isSearchWorthyMessage(q), false, `${JSON.stringify(q)} should not be search-worthy`);
     }
+  });
+
+  await test('identity hardening: vendor claims are identity questions and prompts deny OpenAI/ChatGPT/base-model leakage', () => {
+    // Vendor identity claims are detected as identity questions and never trigger web search.
+    const vendorClaims = [
+      'Are you ChatGPT?', 'are you chatgpt', 'Are you made by OpenAI?', 'Is this GPT-4?',
+      'Are you Qwen?', 'are you Qwen', 'Do you come from Anthropic?', 'Is this Claude?',
+      'are you really Gemini?', 'were you built by Meta?', 'are you from Google?',
+    ];
+    for (const q of vendorClaims) {
+      assert.equal(chatLib.isIdentityQuestion(q), true, `${JSON.stringify(q)} should be an identity question`);
+      assert.equal(chatLib.isSearchWorthyMessage(q), false, `${JSON.stringify(q)} should not trigger web search`);
+    }
+    // Existing identity questions are still detected.
+    for (const q of ['Who created you?', "What's your model name?", 'what model are you', 'who are you']) {
+      assert.equal(chatLib.isIdentityQuestion(q), true, `${JSON.stringify(q)} should be an identity question`);
+    }
+    // Ordinary questions are NOT misclassified as identity questions.
+    const ordinary = [
+      "What's the president", 'Who is the president?', 'latest news', 'weather in Paris',
+      'What is new in Node.js 22?', 'Google is a search engine.', 'tell me a joke',
+    ];
+    for (const q of ordinary) {
+      assert.equal(chatLib.isIdentityQuestion(q), false, `${JSON.stringify(q)} should not be an identity question`);
+    }
+    // Both mode prompts explicitly deny being OpenAI/ChatGPT/other vendors and hide the base model.
+    const coding = chatLib.buildSystemPrompt({ settings: chatLib.defaultSettings(), mode: 'coding' });
+    const general = chatLib.buildSystemPrompt({ settings: chatLib.defaultSettings(), mode: 'general' });
+    for (const [label, prompt] of [['coding', coding], ['general', general]]) {
+      assert.match(prompt, /not made by OpenAI/i, `${label} prompt must deny being made by OpenAI`);
+      assert.match(prompt, /not ChatGPT/i, `${label} prompt must deny being ChatGPT`);
+      assert.match(prompt, /underlying base model or architecture/i, `${label} prompt must hide the base model`);
+      assert.match(prompt, /created by Jack Scott/i, `${label} prompt must keep the Jack Scott creator`);
+    }
+    // The final general rules reinforce the denial.
+    assert.match(general, /Never claim to be ChatGPT/i);
   });
 
   await test('formatDateAnswer returns UTC date and optional time', () => {
