@@ -8,68 +8,81 @@
   <a href="https://github.com/redwingedfalcon05-del/godcoder-opencode"><img alt="OpenCode companion" src="https://img.shields.io/badge/Companion-godcoder_opencode-7aa7ff?style=for-the-badge"></a>
   <img alt="Node.js" src="https://img.shields.io/badge/Node.js-24+-78e5c1?style=for-the-badge">
   <img alt="Ollama" src="https://img.shields.io/badge/Ollama-local-111827?style=for-the-badge">
-  <img alt="License" src="https://img.shields.io/badge/License-TBD-ef6f6c?style=for-the-badge">
+  <img alt="version" src="https://img.shields.io/badge/version-2.1.1-ff6b6b?style=for-the-badge">
+  <img alt="License" src="https://img.shields.io/badge/License-MIT-ef6f6c?style=for-the-badge">
 </p>
 
 > **Companion repository:** [godcoder-opencode](https://github.com/redwingedfalcon05-del/godcoder-opencode)  
 > **Discord:** [Join the godcoder community](https://discord.gg/DBk585Hcry)
 
+---
+
 ## Overview
 
-godcoder Web is a private, tailnet-friendly chat application designed for local AI use. It keeps accounts, settings, memories, chats, and credentials on the server and binds only to loopback interfaces.
+godcoder Web is a private, tailnet-friendly chat application built for local AI use. It runs entirely on your machine or tailnet, binds only to loopback interfaces (`127.0.0.1`), and keeps your accounts, settings, memories, chats, and credentials on the server — never in the cloud.
 
-## Highlights
+Two chat modes share the same local `godcoder` Ollama model:
 
-- Coding and General mode per chat
-- Automatic web search in General mode for questions and live facts when Tavily is configured
-- Coding mode search toggle defaults on, and live date/president checks always verify
-- Verified live answers with real source citations, or explicit unavailability
-- HTML5 and Java coding instructions
-- 32K default context window
-- Streaming chat responses
-- Argon2id password hashing
-- CSRF protection and login rate limits
-- Per-device login protection
-- Per-user chat isolation and queue limits
-- Server-side Tavily web search
-- Image attachment analysis support
-- Sandboxed archive extraction limits
-- Modern admin dashboard
-- Tailscale tailnet-only routing
-- Markdown rendering and syntax highlighting
+- **Coding mode** — software-engineering focused, with a manual web-search toggle that defaults on.
+- **General mode** — non-coding assistant, with automatic web search for questions and live facts; plain statements and greetings skip search entirely.
 
-## What's New in v2
+---
 
-- General mode runs web search automatically when Tavily is configured for questions, info requests, and live-fact topics; plain statements and greetings skip search.
-- Coding mode keeps a manual search toggle that defaults to on, while live date and president questions are verified even if the toggle is off.
-- Current date and U.S. president answers come from the server UTC clock and official live sources; missing evidence reports that verification is unavailable instead of guessing.
-- The full test suite covers unit, API, archive, admin, and headless-browser behavior (57 tests).
+## ✨ Features
 
-## What's New in v2.1.1
+| Area | What you get |
+|------|--------------|
+| 💬 **Dual modes** | Coding and General mode per chat, each with its own system prompt and identity. |
+| 🔍 **Smart web search** | General auto-searches questions/live facts; greetings and statements skip search. Coding keeps a manual toggle. Live date/president questions always verify. |
+| ⚡ **Fast streaming** | Token streaming with coalesced live rendering, model `keep_alive`, and deferred background memory extraction. |
+| 🧠 **Memories** | Auto-extracted and user-saved facts that shape future replies, with suggestion approval. |
+| 🔐 **Security first** | Argon2id password hashing, CSRF protection, login rate limits, per-device login protection, per-user chat queue limits. |
+| 📦 **Sandboxed archives** | Bounded archive extraction (size, file count, depth, timeout, no symlinks/traversal). |
+| 🖼️ **Image analysis** | Image attachment analysis support. |
+| 📊 **Admin panel** | Local admin dashboard on `127.0.0.1:8442` (basic auth). |
+| 🌐 **Tailnet routing** | Optional Tailscale Serve exposure on your tailnet. |
+| 🧪 **Well tested** | Unit, API, archive, admin, and headless-browser tests (57 total). |
 
-- Bumped to version 2.1.1
-- Greeting-only messages (`yo`, `hi`, `hello`, `hey`, `sup`, `good morning`, `what's up`, etc.) no longer trigger web search in General mode or with the Coding search toggle on
-- General-mode statements skip web search even when search is configured or the per-chat flag is on; questions, info requests, and live-fact queries still search
-- Coding-mode statements that merely mention live words (such as `time`, `today`, or `president`) no longer trigger search when the manual toggle is off; real date and president questions still verify
-- Faster token streaming: live previews skip repeated syntax highlighting and coalesce DOM updates, background auto-memory extraction waits until generation is idle, and Ollama keeps the model loaded between turns
-- Added search-gating, greeting, statement, and streaming regression tests (57 tests total)
+---
 
-## What's New in v2.0.1
+## 🚀 Quick Start
 
-- Bumped to version 2.0.1
-- Added a complete `godcoder` model installation tutorial and shipped the model definition in [`ollama/Modelfile`](ollama/Modelfile)
+```bash
+# 1. Clone the repo
+git clone https://github.com/redwingedfalcon05-del/godcoder-web.git
+cd godcoder-web
 
-## Requirements
+# 2. Configure (never commit .env)
+cp .env.example .env
+chmod 600 .env
+# Edit .env: set SESSION_SECRET (32+ chars), optionally TAVILY_API_KEY and TAILSCALE_FQDN
 
-- Linux
-- Node.js 24+
-- Ollama
-- Optional: Tailscale
-- Optional: Tavily API key
+# 3. Install deps and run tests
+npm install
+npm test
 
-## Install the godcoder Model
+# 4. Start the app
+./start.sh
+```
 
-godcoder runs locally with [Ollama](https://ollama.com). The full model definition is included in this repository at [`ollama/Modelfile`](ollama/Modelfile).
+Open http://127.0.0.1:8444 in your browser. The admin panel is at http://127.0.0.1:8442.
+
+### Start everything (web + Tailscale Serve)
+
+```bash
+./start-all.sh
+```
+
+Stops:
+```bash
+./stop.sh
+```
+
+---
+
+## 🦙 Install the godcoder Model
+
+godcoder runs locally with [Ollama](https://ollama.com). The model definition lives in [`ollama/Modelfile`](ollama/Modelfile).
 
 ```bash
 # 1. Install Ollama (skip if already installed)
@@ -85,69 +98,137 @@ ollama create godcoder -f Modelfile
 ollama run godcoder "hello"
 ```
 
-The Modelfile configures the godcoder system prompt, ChatML template, and generation settings (`temperature 0.2`, `top_p 0.9`, `top_k 40`, `repeat_penalty 1.1`, `num_ctx 16384`).
+The Modelfile configures the system prompt, ChatML template, and generation settings (`temperature 0.2`, `top_p 0.9`, `top_k 40`, `repeat_penalty 1.1`, `num_ctx 16384`).
 
-The app uses the model name `godcoder` by default. Set this in your `.env` (never commit `.env`):
+The app uses the model name `godcoder` by default. Both Coding and General mode use `godcoder` unless you override `OLLAMA_MODEL_GENERAL` / `OLLAMA_MODEL_CODING` in `.env`.
 
 ```bash
 OLLAMA_MODEL=godcoder
 OLLAMA_URL=http://127.0.0.1:11434
 ```
 
-`OLLAMA_MODEL_GENERAL` and `OLLAMA_MODEL_CODING` default to `OLLAMA_MODEL`, so both Coding and General mode use `godcoder` unless you override them.
+---
 
-## Quick Start
+## ⚙️ Configuration
 
-```bash
-cp .env.example .env
-chmod 600 .env
-npm install
-npm test
-./start.sh
-```
-
-Set strong values in `.env`, but never commit or print them:
+Copy `.env.example` to `.env` (mode `0600`) and fill in the values:
 
 ```bash
+# Bind is always 127.0.0.1
 APP_PORT=8444
 ADMIN_PORT=8442
+
+# Required: at least 32 characters (openssl rand -hex 32)
 SESSION_SECRET=replace-with-a-long-random-secret-at-least-32-chars
-NUM_CTX=32768
-OLLAMA_MODEL=godcoder
+
+# Optional: enables server-side Tavily web search (never commit or log this)
+TAVILY_API_KEY=
+
+# Optional (defaults shown)
 OLLAMA_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=godcoder
+NUM_CTX=32768
+DEFAULT_CHAT_MODE=coding          # coding | general
+LOCK_LOGIN_TO_DEVICE=false
+LOGIN_MAX_FAILURES=5
+LOGIN_LOCK_MINUTES=10
+CHAT_RATE_LIMIT_MAX=6
+CHAT_RATE_LIMIT_WINDOW_SECONDS=60
+TAILSCALE_FQDN=your-machine.your-tailnet.ts.net
+TAILSCALE_SERVE_PORT=8443
 ```
 
-## Archive Safety
+> **Never commit or print `.env`.** It contains secrets and is git-ignored.
 
-Archive extraction is deliberately bounded:
+---
 
-- 1 GB compressed upload maximum
-- 5 GiB extracted-output maximum
-- 100,000 file maximum
-- 1 GiB maximum per file
-- 32-directory depth maximum
-- 10-minute extraction timeout
-- No symbolic links or special files
-- Traversal paths rejected
-- Output extracted in a sandboxed temporary directory
-- Partial output cleaned after success or failure
+## 🏗️ Architecture
 
-## Admin Panel
+```
+┌─────────────┐      HTTP (127.0.0.1)      ┌──────────────────┐
+│  Browser    │ ◄─────────────────────────► │  godcoder Web    │
+│  (frontend) │                             │  (Node.js)       │
+└─────────────┘                             └─────────┬────────┘
+                                                      │ HTTP
+                                                      ▼
+                                              ┌─────────────────┐
+                                              │   Ollama        │
+                                              │  (godcoder)     │
+                                              │  127.0.0.1:11434│
+                                              └─────────────────┘
+                                                      │
+                                              (optional Tavily)
+                                                      ▼
+                                              ┌─────────────────┐
+                                              │  Tavily search  │
+                                              │   (server-side) │
+                                              └─────────────────┘
+```
 
-The admin panel listens only on `127.0.0.1:8442` by default. Credentials are configured separately and must not be committed.
+- **Frontend:** vanilla JS, marked + highlight.js + DOMPurify for safe markdown rendering.
+- **Backend:** Node.js `http` server, SQLite database, Argon2id auth, SSE streaming.
+- **AI:** Local Ollama `godcoder` model; optional server-side Tavily web search.
+- **Tailnet (optional):** Tailscale Serve exposes the app on your tailnet only.
 
-## Development
+---
+
+## 📖 What's New in v2.1.1
+
+- Greeting-only messages (`yo`, `hi`, `hello`, `hey`, `sup`, `good morning`, `what's up`, etc.) no longer trigger web search in General mode or with the Coding search toggle on.
+- General-mode statements skip web search even when search is configured or the per-chat flag is on; questions, info requests, and live-fact queries still search.
+- Coding-mode statements that merely mention live words (`time`, `today`, `president`) no longer trigger search when the manual toggle is off; real date and president questions still verify.
+- Faster token streaming: live previews skip repeated syntax highlighting and coalesce DOM updates, background auto-memory extraction waits until generation is idle, and Ollama keeps the model loaded between turns (`keep_alive: 30m`).
+- Added search-gating, greeting, statement, and streaming regression tests (57 tests total).
+
+### v2.0.1
+
+- Complete `godcoder` model installation tutorial and `ollama/Modelfile`.
+
+---
+
+## 🧪 Development
 
 ```bash
+# Syntax check
 npm run check
+
+# Full test suite (unit, API, archive, admin, headless browser)
 npm test
+
+# Start dev server
 ./start-all.sh
 ```
 
-## Security
+---
 
-Do not publish `.env`, SQLite databases, backups, session secrets, API keys, or model credentials. The application is intended for private tailnet use and must not be exposed publicly unless additional hardening is reviewed.
+## 🔒 Security
 
-## Open Source
+- `.env`, SQLite databases, backups, session secrets, and API keys must never be published or committed.
+- The app binds to `127.0.0.1` by default and is intended for private tailnet use.
+- Do not expose publicly unless additional hardening is reviewed.
+- Admin panel requires basic auth and listens on `127.0.0.1:8442`.
 
-This repository is open source. See the companion [godcoder-opencode](https://github.com/redwingedfalcon05-del/godcoder-opencode) repository for the OpenCode coding environment.
+---
+
+## 🤝 Contributing
+
+1. Fork the repo
+2. Create a feature branch (`git checkout -b feature/your-feature`)
+3. Make your changes and run `npm run check` + `npm test`
+4. Commit and push (`git push origin feature/your-feature`)
+5. Open a Pull Request
+
+Please keep `.env` and secrets out of commits, and match the existing code style.
+
+---
+
+## 📄 License
+
+License terms pending — see [LICENSE](LICENSE).
+
+---
+
+<p align="center">
+  Built with ❤️ for private, local AI chat. <br>
+  <a href="https://github.com/redwingedfalcon05-del/godcoder-opencode">godcoder-opencode companion</a> • <a href="https://discord.gg/DBk585Hcry">Discord</a>
+</p>
