@@ -13,7 +13,8 @@
 </p>
 
 > **Companion repository:** [godcoder-opencode](https://github.com/redwingedfalcon05-del/godcoder-opencode)  
-> **Discord:** [Join the godcoder community](https://discord.gg/DBk585Hcry)
+> **Models (pick your VRAM):** [🪶 0.5B](https://github.com/redwingedfalcon05-del/godcoder-model-0.5b) · [🚀 1.5B](https://github.com/redwingedfalcon05-del/godcoder-model-1.5b) · [💪 7B](https://github.com/redwingedfalcon05-del/godcoder-model-7b)  
+> **Discord:** [Join the godcoder community](https://discord.gg/Ntjs9MXvHZ)
 
 ---
 
@@ -82,25 +83,38 @@ Stops:
 
 ## 🦙 Install the godcoder Model
 
-godcoder runs locally with [Ollama](https://ollama.com). The model definition lives in [`ollama/Modelfile`](ollama/Modelfile).
+godcoder runs locally with [Ollama](https://ollama.com) and is built straight from the public registry — **no manual model-file download required**. The definition lives in [`ollama/Modelfile`](ollama/Modelfile).
 
 ```bash
 # 1. Install Ollama (skip if already installed)
 curl -fsSL https://ollama.com/install.sh | sh
 
-# 2. Put the godcoder model file (godcoder-Q4_K_M.gguf) next to Modelfile
-cd ollama
+# 2. Build the godcoder model (pulls the qwen2 base + applies the godcoder identity)
+ollama create godcoder -f ollama/Modelfile
 
-# 3. Create the godcoder model
-ollama create godcoder -f Modelfile
-
-# 4. Verify
+# 3. Verify
 ollama run godcoder "hello"
 ```
 
-The Modelfile configures the system prompt, ChatML template, and generation settings (`temperature 0.2`, `top_p 0.9`, `top_k 40`, `repeat_penalty 1.1`, `num_ctx 16384`).
+### Pick the tier that fits your VRAM
 
-The app uses the model name `godcoder` by default. Both Coding and General mode use `godcoder` unless you override `OLLAMA_MODEL_GENERAL` / `OLLAMA_MODEL_CODING` in `.env`.
+godcoder ships in three sizes so it runs on anything from a laptop CPU up to a 32 GB card. Each tier is its own repository with a one-command download:
+
+| Tier | Base | VRAM | Repository |
+|------|------|------|------------|
+| 🪶 0.5B | `qwen2:0.5b` | CPU / 2 GB+ | [godcoder-model-0.5b](https://github.com/redwingedfalcon05-del/godcoder-model-0.5b) |
+| 🚀 1.5B | `qwen2:1.5b` | 4 GB+ | [godcoder-model-1.5b](https://github.com/redwingedfalcon05-del/godcoder-model-1.5b) |
+| 💪 7B | `qwen2:7b` | 8 GB+ (great up to 32 GB) | [godcoder-model-7b](https://github.com/redwingedfalcon05-del/godcoder-model-7b) |
+
+```bash
+# Example: build the 7B tier (8 GB+ cards) and use it as `godcoder`
+ollama pull qwen2:7b
+ollama create godcoder -f ollama/Modelfile   # Modelfile is FROM qwen2:7b
+```
+
+The Modelfile applies the godcoder identity + behavior prompt and generation settings (`temperature 0.2`, `top_p 0.9`, `top_k 40`, `repeat_penalty 1.1`, `num_ctx 16384`) on top of the qwen2 base.
+
+The app uses the model name `godcoder` by default. Both Coding and General mode use `godcoder` unless you override `OLLAMA_MODEL_GENERAL` / `OLLAMA_MODEL_CODING` in `.env`. To use a different tier, build it under any name and point the app at it.
 
 ```bash
 OLLAMA_MODEL=godcoder
@@ -230,5 +244,9 @@ License terms pending — see [LICENSE](LICENSE).
 
 <p align="center">
   Built with ❤️ for private, local AI chat. <br>
-  <a href="https://github.com/redwingedfalcon05-del/godcoder-opencode">godcoder-opencode companion</a> • <a href="https://discord.gg/DBk585Hcry">Discord</a>
+  <a href="https://github.com/redwingedfalcon05-del/godcoder-opencode">godcoder-opencode companion</a> •
+  <a href="https://github.com/redwingedfalcon05-del/godcoder-model-0.5b">0.5B</a> •
+  <a href="https://github.com/redwingedfalcon05-del/godcoder-model-1.5b">1.5B</a> •
+  <a href="https://github.com/redwingedfalcon05-del/godcoder-model-7b">7B</a> •
+  <a href="https://discord.gg/Ntjs9MXvHZ">Discord</a>
 </p>
