@@ -13,7 +13,7 @@
 </p>
 
 > **Companion repository:** [godcoder-opencode](https://github.com/redwingedfalcon05-del/godcoder-opencode)  
-> **Models (pick your VRAM):** [🪶 0.5B](https://github.com/redwingedfalcon05-del/godcoder-model-0.5b) · [🚀 1.5B](https://github.com/redwingedfalcon05-del/godcoder-model-1.5b) · [💪 7B](https://github.com/redwingedfalcon05-del/godcoder-model-7b)  
+> **Models (pick your VRAM):** [🪶 0.5B](https://github.com/redwingedfalcon05-del/godcoder-model-0.5b) · [🚀 1.5B](https://github.com/redwingedfalcon05-del/godcoder-model-1.5b) · [⚡ 3B](https://github.com/redwingedfalcon05-del/godcoder-model-3b) · [💪 7B](https://github.com/redwingedfalcon05-del/godcoder-model-7b) · [🧠 14B](https://github.com/redwingedfalcon05-del/godcoder-model-14b) · [🔭 32B](https://github.com/redwingedfalcon05-del/godcoder-model-32b)  
 > **Discord:** [Join the godcoder community](https://discord.gg/Ntjs9MXvHZ)
 
 ---
@@ -89,7 +89,7 @@ godcoder runs locally with [Ollama](https://ollama.com) and is built straight fr
 # 1. Install Ollama (skip if already installed)
 curl -fsSL https://ollama.com/install.sh | sh
 
-# 2. Build the godcoder model (pulls the qwen2 base + applies the godcoder identity)
+# 2. Build the godcoder model (pulls the qwen2.5 base + applies the godcoder identity)
 ollama create godcoder -f ollama/Modelfile
 
 # 3. Verify
@@ -98,21 +98,24 @@ ollama run godcoder "hello"
 
 ### Pick the tier that fits your VRAM
 
-godcoder ships in three sizes so it runs on anything from a laptop CPU up to a 32 GB card. Each tier is its own repository with a one-command download:
+godcoder ships in **six sizes** so it runs on anything from a laptop CPU up to a 32 GB card. Every tier is also **published on Ollama**, so you can pull it in one command, or build it from its own repository:
 
-| Tier | Base | VRAM | Repository |
-|------|------|------|------------|
-| 🪶 0.5B | `qwen2:0.5b` | CPU / 2 GB+ | [godcoder-model-0.5b](https://github.com/redwingedfalcon05-del/godcoder-model-0.5b) |
-| 🚀 1.5B | `qwen2:1.5b` | 4 GB+ | [godcoder-model-1.5b](https://github.com/redwingedfalcon05-del/godcoder-model-1.5b) |
-| 💪 7B | `qwen2:7b` | 8 GB+ (great up to 32 GB) | [godcoder-model-7b](https://github.com/redwingedfalcon05-del/godcoder-model-7b) |
+| Tier | Base | VRAM | Published / Repository |
+|------|------|------|------------------------|
+| 🪶 0.5B | `qwen2.5:0.5b` | CPU / 2 GB+ | `ollama run redwingedfalcon05-del/godcoder-0.5b` · [repo](https://github.com/redwingedfalcon05-del/godcoder-model-0.5b) |
+| 🚀 1.5B | `qwen2.5:1.5b` | 4 GB+ | `ollama run redwingedfalcon05-del/godcoder-1.5b` · [repo](https://github.com/redwingedfalcon05-del/godcoder-model-1.5b) |
+| ⚡ 3B | `qwen2.5:3b` | 6 GB+ | `ollama run redwingedfalcon05-del/godcoder-3b` · [repo](https://github.com/redwingedfalcon05-del/godcoder-model-3b) |
+| 💪 7B | `qwen2.5:7b` | 8 GB+ (great up to 32 GB) | `ollama run redwingedfalcon05-del/godcoder-7b` · [repo](https://github.com/redwingedfalcon05-del/godcoder-model-7b) |
+| 🧠 14B | `qwen2.5:14b` | 16 GB | `ollama run redwingedfalcon05-del/godcoder-14b` · [repo](https://github.com/redwingedfalcon05-del/godcoder-model-14b) |
+| 🔭 32B | `qwen2.5:32b` | 24 GB+ | `ollama run redwingedfalcon05-del/godcoder-32b` · [repo](https://github.com/redwingedfalcon05-del/godcoder-model-32b) |
 
 ```bash
 # Example: build the 7B tier (8 GB+ cards) and use it as `godcoder`
-ollama pull qwen2:7b
-ollama create godcoder -f ollama/Modelfile   # Modelfile is FROM qwen2:7b
+ollama pull qwen2.5:7b
+ollama create godcoder -f ollama/Modelfile   # Modelfile is FROM qwen2.5:7b
 ```
 
-The Modelfile applies the godcoder identity + behavior prompt and generation settings (`temperature 0.2`, `top_p 0.9`, `top_k 40`, `repeat_penalty 1.1`, `num_ctx 16384`) on top of the qwen2 base.
+The Modelfile applies the godcoder identity + behavior prompt and generation settings (`temperature 0.2`, `top_p 0.9`, `top_k 40`, `repeat_penalty 1.1`, `num_ctx 16384`) on top of the qwen2.5 base.
 
 The app uses the model name `godcoder` by default. Both Coding and General mode use `godcoder` unless you override `OLLAMA_MODEL_GENERAL` / `OLLAMA_MODEL_CODING` in `.env`. To use a different tier, build it under any name and point the app at it.
 
@@ -247,6 +250,9 @@ License terms pending — see [LICENSE](LICENSE).
   <a href="https://github.com/redwingedfalcon05-del/godcoder-opencode">godcoder-opencode companion</a> •
   <a href="https://github.com/redwingedfalcon05-del/godcoder-model-0.5b">0.5B</a> •
   <a href="https://github.com/redwingedfalcon05-del/godcoder-model-1.5b">1.5B</a> •
+  <a href="https://github.com/redwingedfalcon05-del/godcoder-model-3b">3B</a> •
   <a href="https://github.com/redwingedfalcon05-del/godcoder-model-7b">7B</a> •
+  <a href="https://github.com/redwingedfalcon05-del/godcoder-model-14b">14B</a> •
+  <a href="https://github.com/redwingedfalcon05-del/godcoder-model-32b">32B</a> •
   <a href="https://discord.gg/Ntjs9MXvHZ">Discord</a>
 </p>
