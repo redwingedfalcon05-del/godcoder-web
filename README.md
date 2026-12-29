@@ -102,12 +102,12 @@ godcoder ships in **six sizes** so it runs on anything from a laptop CPU up to a
 
 | Tier | Base | VRAM | Published / Repository |
 |------|------|------|------------------------|
-| 🪶 0.5B | `qwen2.5:0.5b` | CPU / 2 GB+ | `ollama run redwingedfalcon05-del/godcoder-0.5b` · [repo](https://github.com/redwingedfalcon05-del/godcoder-model-0.5b) |
-| 🚀 1.5B | `qwen2.5:1.5b` | 4 GB+ | `ollama run redwingedfalcon05-del/godcoder-1.5b` · [repo](https://github.com/redwingedfalcon05-del/godcoder-model-1.5b) |
-| ⚡ 3B | `qwen2.5:3b` | 6 GB+ | `ollama run redwingedfalcon05-del/godcoder-3b` · [repo](https://github.com/redwingedfalcon05-del/godcoder-model-3b) |
-| 💪 7B | `qwen2.5:7b` | 8 GB+ (great up to 32 GB) | `ollama run redwingedfalcon05-del/godcoder-7b` · [repo](https://github.com/redwingedfalcon05-del/godcoder-model-7b) |
-| 🧠 14B | `qwen2.5:14b` | 16 GB | `ollama run redwingedfalcon05-del/godcoder-14b` · [repo](https://github.com/redwingedfalcon05-del/godcoder-model-14b) |
-| 🔭 32B | `qwen2.5:32b` | 24 GB+ | `ollama run redwingedfalcon05-del/godcoder-32b` · [repo](https://github.com/redwingedfalcon05-del/godcoder-model-32b) |
+| 🪶 0.5B | `qwen2.5:0.5b` | CPU / 2 GB+ | `ollama run redwingedfalcon05/godcoder-0.5b` · [repo](https://github.com/redwingedfalcon05-del/godcoder-model-0.5b) |
+| 🚀 1.5B | `qwen2.5:1.5b` | 4 GB+ | `ollama run redwingedfalcon05/godcoder-1.5b` · [repo](https://github.com/redwingedfalcon05-del/godcoder-model-1.5b) |
+| ⚡ 3B | `qwen2.5:3b` | 6 GB+ | `ollama run redwingedfalcon05/godcoder-3b` · [repo](https://github.com/redwingedfalcon05-del/godcoder-model-3b) |
+| 💪 7B | `qwen2.5:7b` | 8 GB+ (great up to 32 GB) | `ollama run redwingedfalcon05/godcoder-7b` · [repo](https://github.com/redwingedfalcon05-del/godcoder-model-7b) |
+| 🧠 14B | `qwen2.5:14b` | 16 GB | `ollama run redwingedfalcon05/godcoder-14b` · [repo](https://github.com/redwingedfalcon05-del/godcoder-model-14b) |
+| 🔭 32B | `qwen2.5:32b` | 24 GB+ | `ollama run redwingedfalcon05/godcoder-32b` · [repo](https://github.com/redwingedfalcon05-del/godcoder-model-32b) |
 
 ```bash
 # Example: build the 7B tier (8 GB+ cards) and use it as `godcoder`
