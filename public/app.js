@@ -476,6 +476,21 @@
         setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1300);
       });
       bar.append(langEl, copyBtn);
+      if (label === 'html' || label === 'htm') {
+        const previewBtn = document.createElement('button');
+        previewBtn.type = 'button';
+        previewBtn.className = 'code-copy code-action';
+        previewBtn.textContent = 'Preview';
+        previewBtn.addEventListener('click', () => openHtmlPreview(rawText));
+        bar.append(previewBtn);
+      } else if (label === 'js' || label === 'javascript') {
+        const runBtn = document.createElement('button');
+        runBtn.type = 'button';
+        runBtn.className = 'code-copy code-action';
+        runBtn.textContent = 'Run';
+        runBtn.addEventListener('click', () => openSandboxRun(rawText));
+        bar.append(runBtn);
+      }
       const newPre = document.createElement('pre');
       const newCode = document.createElement('code');
       const safeLabel = /^[a-z0-9_+-]+$/i.test(label) ? label : 'text';
@@ -488,6 +503,88 @@
 
     el.appendChild(frag);
   }
+
+  /* ================= Sandbox & HTML preview ================= */
+
+  function openSandboxRun(code) {
+    const input = $('#sandbox-input');
+    if (typeof code === 'string' && code.trim()) input.value = code;
+    const errEl = $('#sandbox-error');
+    errEl.classList.add('hidden');
+    errEl.textContent = '';
+    openModal('sandbox-modal');
+    input.focus();
+  }
+
+  async function runSandboxCode() {
+    const code = $('#sandbox-input').value;
+    const errEl = $('#sandbox-error');
+    const outEl = $('#sandbox-output');
+    const statusEl = $('#sandbox-status');
+    const runBtn = $('#sandbox-run-btn');
+    errEl.classList.add('hidden');
+    if (!code.trim()) {
+      errEl.textContent = 'Write some code first.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    runBtn.disabled = true;
+    statusEl.textContent = 'Running…';
+    outEl.classList.add('hidden');
+    try {
+      const r = await api('/api/sandbox/run', { method: 'POST', body: { code } });
+      const parts = [];
+      if (r.stdout) parts.push(r.stdout);
+      if (r.stderr) parts.push((parts.length ? '\n--- stderr ---\n' : '') + r.stderr);
+      outEl.textContent = parts.length ? parts.join('') : '(no output)';
+      outEl.classList.remove('hidden');
+      const caps = r.limits ? ` · ${r.limits.memoryMax} / ${r.limits.cpuQuota}` : '';
+      statusEl.textContent = `${r.ok ? 'exit 0' : 'exit ' + (r.exitCode === null || r.exitCode === undefined ? '?' : r.exitCode)} · ${(r.durationMs / 1000).toFixed(1)}s${r.timedOut ? ' · timed out' : ''}${r.cgroup ? ' · cgroup' + caps : ''}`;
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+      statusEl.textContent = '';
+    } finally {
+      runBtn.disabled = false;
+    }
+  }
+
+  function buildPreviewDoc(html) {
+    const bridge = '<script>(function(){' +
+      'var send=function(level,args){try{parent.postMessage({__godcoderPreview:true,level:level,text:Array.prototype.map.call(args,function(a){try{return typeof a==="string"?a:JSON.stringify(a)}catch(e){return String(a)}}).join(" ")}},"*")}catch(e){}};' +
+      '["log","info","warn","error","debug"].forEach(function(k){var o=console[k].bind(console);console[k]=function(){send(k,arguments);o.apply(null,arguments)}});' +
+      'window.addEventListener("error",function(e){send("error",[e.message])});' +
+      'window.addEventListener("unhandledrejection",function(e){send("error",["Unhandled rejection: "+e.reason])});' +
+      '})();<\/script>';
+    const csp = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:;">';
+    const src = String(html);
+    if (/<html[\s>]/i.test(src)) {
+      return src.replace(/<head([^>]*)>/i, '<head$1>' + csp + bridge);
+    }
+    return '<!DOCTYPE html><html><head><meta charset="utf-8">' + csp + bridge + '</head><body>' + src + '</body></html>';
+  }
+
+  function openHtmlPreview(html) {
+    const frame = $('#preview-frame');
+    const consoleEl = $('#preview-console');
+    consoleEl.textContent = '';
+    frame.srcdoc = buildPreviewDoc(html);
+    openModal('preview-modal');
+  }
+
+  window.addEventListener('message', (e) => {
+    const frame = $('#preview-frame');
+    if (!frame || e.source !== frame.contentWindow) return;
+    const d = e.data;
+    if (!d || d.__godcoderPreview !== true) return;
+    const consoleEl = $('#preview-console');
+    const line = document.createElement('span');
+    if (d.level === 'error') line.className = 'pv-err';
+    else if (d.level === 'warn') line.className = 'pv-warn';
+    line.textContent = '[' + d.level + '] ' + d.text + '\n';
+    consoleEl.appendChild(line);
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+  });
 
   /* ================= Auth UI ================= */
 
@@ -1963,6 +2060,9 @@
     $('#stop-btn').addEventListener('click', stopGeneration);
     $('#mode-select').addEventListener('change', (event) => changeMode(event.target.value));
     $('#web-search-toggle').addEventListener('click', toggleWebSearch);
+    $('#sandbox-btn').addEventListener('click', () => openSandboxRun(''));
+    $('#sandbox-run-btn').addEventListener('click', runSandboxCode);
+    $('#preview-console-clear').addEventListener('click', () => { $('#preview-console').textContent = ''; });
     $('#image-upload-btn').addEventListener('click', () => $('#image-upload').click());
     $('#image-upload').addEventListener('change', handleImageUpload);
     $('#cancel-edit-btn').addEventListener('click', cancelEdit);

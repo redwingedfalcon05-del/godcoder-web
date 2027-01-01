@@ -473,7 +473,7 @@ function createMockTavily(apiKey) {
           codeText: code ? code.textContent : '',
           codeSpans: code ? code.querySelectorAll('span[class^="hljs-"]').length : 0,
           hasXssDiv: Boolean(a.querySelector('#xss-div') || document.querySelector('#xss-div')),
-          copyButtons: a.querySelectorAll('.code-copy').length,
+          copyButtons: a.querySelectorAll('.code-copy:not(.code-action)').length,
           codeBlocks: a.querySelectorAll('.code-block').length,
         };
       })()`);

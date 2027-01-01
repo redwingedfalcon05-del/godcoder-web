@@ -204,6 +204,10 @@
                   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.8 12h16.4M12 3.5c2.5 2.4 3.8 5.2 3.8 8.5s-1.3 6.1-3.8 8.5c-2.5-2.4-3.8-5.2-3.8-8.5s1.3-6.1 3.8-8.5z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
                   <span>Auto search</span>
                 </button>
+                <button id="sandbox-btn" class="toggle-chip" type="button" title="Run JavaScript in a resource-limited sandbox (2 GB RAM, 0.5 CPU, 25 s limit, no network)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m7 9 3 3-3 3M13 15h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>Sandbox</span>
+                </button>
                 <span id="queue-status" class="queue-status hidden" role="status"></span>
               </div>
               <div class="composer-actions">
@@ -358,6 +362,52 @@
           <button id="confirm-cancel" class="btn" type="button">Cancel</button>
           <button id="confirm-ok" class="btn btn-danger" type="button">Delete</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Code sandbox modal -->
+  <div id="sandbox-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="sandbox-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2 id="sandbox-title">Code sandbox</h2>
+        <button class="icon-btn" data-close="sandbox-modal" type="button" aria-label="Close sandbox">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="field-help">Runs JavaScript server-side in an isolated sandbox: <strong>2 GB RAM cap · 0.5 CPU · 25 s limit</strong>, no network access, no files outside a scratch dir. Great for testing snippets godcoder writes.</p>
+        <label class="field">
+          <span>Code</span>
+          <textarea id="sandbox-input" class="sandbox-input" rows="8" maxlength="65536" spellcheck="false" placeholder="console.log('hello from the sandbox')"></textarea>
+        </label>
+        <p id="sandbox-error" class="form-error hidden" role="alert"></p>
+        <div class="modal-actions spread">
+          <span id="sandbox-status" class="muted" role="status"></span>
+          <button id="sandbox-run-btn" class="btn btn-primary" type="button">Run</button>
+        </div>
+        <pre id="sandbox-output" class="sandbox-output hidden" aria-live="polite"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- HTML preview modal -->
+  <div id="preview-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="preview-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2 id="preview-title">HTML preview</h2>
+        <button class="icon-btn" data-close="preview-modal" type="button" aria-label="Close preview">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="field-help">Rendered in a locked-down iframe: scripts run, but it has <strong>no cookies, no storage, and no access to this page</strong>.</p>
+        <iframe id="preview-frame" class="preview-frame" sandbox="allow-scripts" title="Sandboxed HTML preview"></iframe>
+        <div class="preview-console-head">
+          <strong>Console</strong>
+          <button id="preview-console-clear" class="link-btn" type="button">Clear</button>
+        </div>
+        <pre id="preview-console" class="sandbox-output preview-console" aria-live="polite"></pre>
       </div>
     </div>
   </div>
