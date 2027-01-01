@@ -505,6 +505,29 @@ function createMockTavily(apiKey) {
       assert.equal(page.events.exceptions.length, 0, 'no page exceptions');
     });
 
+    await test('html code blocks get an automatic sandboxed preview with no click', async () => {
+      await click('#new-chat-btn');
+      await waitIdle();
+      await sendMessage('HTML_PREVIEW_TEST show me');
+      await page.waitFor(`document.querySelectorAll('#messages .message-assistant:not(.live)').length === 1`);
+      await waitIdle();
+      const audit = await page.evaluate(`(() => {
+        const a = document.querySelector('#messages .message-assistant .message-content');
+        const frame = a.querySelector('.auto-preview-frame');
+        return {
+          hasFrame: Boolean(frame),
+          sandbox: frame ? frame.getAttribute('sandbox') : null,
+          srcdocHasContent: frame ? (frame.getAttribute('srcdoc') || '').includes('Hello preview') : false,
+          srcdocHasCsp: frame ? /Content-Security-Policy/.test(frame.getAttribute('srcdoc') || '') : false,
+        };
+      })()`);
+      assert.equal(audit.hasFrame, true, 'auto preview iframe rendered without clicking');
+      assert.equal(audit.sandbox, 'allow-scripts', 'iframe is script-only sandbox (no allow-same-origin)');
+      assert.equal(audit.srcdocHasContent, true, 'preview contains the model HTML');
+      assert.equal(audit.srcdocHasCsp, true, 'preview doc carries a CSP');
+      assert.equal(page.events.exceptions.length, 0, 'no page exceptions');
+    });
+
     await test('Ollama error notice, Try again, Regenerate, Edit, rename, sidebar search/export/delete and sidebar collapse', async () => {
       await click('#new-chat-btn');
       await waitIdle();

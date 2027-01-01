@@ -205,6 +205,24 @@ function createMockOllama() {
       return;
     }
 
+    if (lastUser.includes('HTML_PREVIEW_TEST')) {
+      const payload = [
+        'Here is a small page:',
+        '',
+        '```html',
+        '<!DOCTYPE html>',
+        '<html><head><title>demo</title></head>',
+        '<body style="font-family:sans-serif">',
+        '<h1 id="pv-head">Hello preview</h1>',
+        '<script>console.log("pv-ran"); document.body.style.background = "#eef";</script>',
+        '</body></html>',
+        '```',
+      ].join('\n');
+      chunk(payload);
+      endStream();
+      return;
+    }
+
     if (lastUser.includes('MARKDOWN_PARTS')) {
       chunk('## Heading\n\n');
       await wait(30);

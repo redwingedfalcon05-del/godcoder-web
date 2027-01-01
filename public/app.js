@@ -418,7 +418,7 @@
     return escapeHtml(html);
   }
 
-  function renderMarkdownInto(el, md, { live = false } = {}) {
+  function renderMarkdownInto(el, md, { live = false, autoPreview = false, autoRun = false } = {}) {
     el.replaceChildren();
     const clean = sanitizeHtml(parseMarkdown(md));
     const template = document.createElement('template');
@@ -498,6 +498,20 @@
       newCode.innerHTML = sanitizeHtml(highlighted);
       newPre.appendChild(newCode);
       wrapper.append(bar, newPre);
+      if (!live && autoPreview && (label === 'html' || label === 'htm')) {
+        const pv = document.createElement('div');
+        pv.className = 'auto-preview';
+        const frame = document.createElement('iframe');
+        frame.className = 'auto-preview-frame';
+        frame.setAttribute('sandbox', 'allow-scripts');
+        frame.title = 'Auto sandboxed preview (no cookies, storage, or page access)';
+        frame.srcdoc = buildPreviewDoc(rawText, false);
+        pv.appendChild(frame);
+        wrapper.appendChild(pv);
+      }
+      if (!live && autoRun && (label === 'js' || label === 'javascript')) {
+        mountAutoRun(wrapper, rawText);
+      }
       pre.replaceWith(wrapper);
     });
 
@@ -549,8 +563,65 @@
     }
   }
 
-  function buildPreviewDoc(html) {
-    const bridge = '<script>(function(){' +
+  // Auto-run cache: code -> {status:'running'|'done'|'error', result?, message?}.
+  // Dedupes by code so re-renders never re-fire the sandbox.
+  const autoRunCache = new Map();
+
+  function mountAutoRun(wrapper, code) {
+    if (code.length > 8192) return; // too big to auto-run; the Run button stays
+    let entry = autoRunCache.get(code);
+    if (!entry) {
+      entry = { status: 'running' };
+      autoRunCache.set(code, entry);
+      api('/api/sandbox/run', { method: 'POST', body: { code } })
+        .then((r) => {
+          entry.status = 'done';
+          entry.result = r;
+          if (!state.streaming) renderMessages();
+        })
+        .catch((err) => {
+          entry.status = 'error';
+          entry.message = err.message;
+          if (!state.streaming) renderMessages();
+        });
+    }
+    renderAutoRunInto(wrapper, entry);
+  }
+
+  function renderAutoRunInto(wrapper, entry) {
+    let panel = wrapper.querySelector('.auto-run-result');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.className = 'auto-run-result';
+      wrapper.appendChild(panel);
+    }
+    panel.textContent = '';
+    if (entry.status === 'running') {
+      panel.textContent = 'Running in sandbox (2 GB RAM · 0.5 CPU · 25 s limit)…';
+      panel.classList.add('running');
+      return;
+    }
+    panel.classList.remove('running');
+    if (entry.status === 'error') {
+      panel.textContent = 'Auto-run failed: ' + (entry.message || 'unknown error') + ' — use Run to try again.';
+      panel.classList.add('errored');
+      return;
+    }
+    panel.classList.remove('errored');
+    const r = entry.result || {};
+    const head = document.createElement('div');
+    head.className = 'auto-run-head';
+    head.textContent = `${r.ok ? '✓ exit 0' : '✗ exit ' + (r.exitCode === null || r.exitCode === undefined ? '?' : r.exitCode)} · ${((r.durationMs || 0) / 1000).toFixed(1)}s · sandbox${r.timedOut ? ' · timed out' : ''}`;
+    const pre = document.createElement('pre');
+    const parts = [];
+    if (r.stdout) parts.push(r.stdout);
+    if (r.stderr) parts.push((parts.length ? '\n--- stderr ---\n' : '') + r.stderr);
+    pre.textContent = parts.length ? parts.join('') : '(no output)';
+    panel.append(head, pre);
+  }
+
+  function buildPreviewDoc(html, withBridge = true) {
+    const bridge = !withBridge ? '' : '<script>(function(){' +
       'var send=function(level,args){try{parent.postMessage({__godcoderPreview:true,level:level,text:Array.prototype.map.call(args,function(a){try{return typeof a==="string"?a:JSON.stringify(a)}catch(e){return String(a)}}).join(" ")}},"*")}catch(e){}};' +
       '["log","info","warn","error","debug"].forEach(function(k){var o=console[k].bind(console);console[k]=function(){send(k,arguments);o.apply(null,arguments)}});' +
       'window.addEventListener("error",function(e){send("error",[e.message])});' +
@@ -1186,7 +1257,11 @@
 
     const content = document.createElement('div');
     content.className = 'message-content markdown-body';
-    renderMarkdownInto(content, msg.content || '');
+    const isAssistant = msg.role === 'assistant';
+    renderMarkdownInto(content, msg.content || '', {
+      autoPreview: isAssistant,
+      autoRun: isAssistant && index === state.messages.length - 1 && !state.streaming,
+    });
     main.appendChild(content);
 
     const actions = document.createElement('div');

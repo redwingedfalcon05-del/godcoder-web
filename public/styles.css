@@ -1077,3 +1077,40 @@ button { -webkit-tap-highlight-color: transparent; }
 .preview-console { max-height: 160px; }
 .pv-err { color: #ff8f85; }
 .pv-warn { color: #eac54f; }
+
+/* ================= Auto preview & auto-run ================= */
+.auto-preview {
+  border-top: 1px solid var(--border);
+  padding: 10px;
+  background: var(--surface-2);
+}
+.auto-preview-frame {
+  width: 100%;
+  height: 320px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  display: block;
+}
+.auto-run-result {
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  padding: 8px 11px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-soft);
+}
+.auto-run-result.running { color: var(--muted); font-style: italic; }
+.auto-run-result.errored { color: var(--danger); }
+.auto-run-head { color: var(--muted); margin-bottom: 4px; }
+.auto-run-result pre {
+  margin: 0;
+  background: var(--code-bg);
+  color: #e8e2d8;
+  border-radius: 8px;
+  padding: 8px 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow: auto;
+}
