@@ -791,7 +791,7 @@ function createMockTavily(apiKey) {
       assert.match(initial.desc, /non-coding General mode/);
       assert.ok(initial.chipLabels.includes('Draft an email'));
       const meInfo = await pageJson('/api/me');
-      assert.equal(meInfo.config.contextWindow, 131072);
+      assert.equal(meInfo.config.contextWindow, 32768);
       assert.deepEqual(meInfo.config.modes, ['coding', 'general']);
       assert.equal(meInfo.config.defaultMode, 'general');
 

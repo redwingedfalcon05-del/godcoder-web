@@ -171,7 +171,7 @@ function assertNoSecrets(text, secrets, label) {
       assert.match(me.json.csrfToken, /^[A-Za-z0-9_-]{43}$/);
       assert.equal(me.json.config.webSearchAvailable, false);
       assert.equal(me.json.config.model, 'godcoder');
-      assert.equal(me.json.config.contextWindow, 131072);
+      assert.equal(me.json.config.contextWindow, 32768);
       assert.equal(me.json.config.defaultMode, 'general');
       assert.deepEqual(me.json.config.modes, ['coding', 'general']);
       assert.equal(me.json.device.strength, 'browser');
@@ -461,7 +461,7 @@ function assertNoSecrets(text, secrets, label) {
 
     await test('Coding and General (non-coding) modes switch prompts, carry identity, validate input and persist defaults', async () => {
       const me = await alice.me();
-      assert.equal(me.json.config.contextWindow, 131072);
+      assert.equal(me.json.config.contextWindow, 32768);
       assert.equal(me.json.config.defaultMode, 'general');
       assert.deepEqual(me.json.config.modes, ['coding', 'general']);
 
@@ -474,7 +474,7 @@ function assertNoSecrets(text, secrets, label) {
       let res = await alice.stream(`/api/chats/${generalChatId}/messages`, { content: 'GENERAL_MODE_PROBE hello' });
       assert.equal(res.terminal.event, 'done');
       let req = (await mockStats()).requests.at(-1);
-      assert.deepEqual(req.options, { num_ctx: 131072, temperature: 0.7 });
+      assert.deepEqual(req.options, { num_ctx: 32768, temperature: 0.7 });
       let sys = req.messages[0].content;
       assert.ok(sys.startsWith('Author: JackXtop. You are godcoder, a precise, helpful, and intelligent general-purpose assistant created by Jack Scott.'));
       assert.ok(sys.includes('model name is godcoder'));
@@ -493,7 +493,7 @@ function assertNoSecrets(text, secrets, label) {
       res = await alice.stream(`/api/chats/${generalChatId}/messages`, { content: 'CODING_MODE_PROBE edit html5' });
       assert.equal(res.terminal.event, 'done');
       req = (await mockStats()).requests.at(-1);
-      assert.deepEqual(req.options, { num_ctx: 131072, temperature: 0.2 });
+      assert.deepEqual(req.options, { num_ctx: 32768, temperature: 0.2 });
       sys = req.messages[0].content;
       assert.equal(sys.indexOf(BASE_SYSTEM), 0);
       assert.ok(sys.includes('created by Jack Scott'));

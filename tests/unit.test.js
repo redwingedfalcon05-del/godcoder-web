@@ -103,7 +103,9 @@ async function test(name, fn) {
   });
 
   await test('large context window default and mode-specific prompts include identity, safety, and HTML5/Java guidance', () => {
-    assert.equal(config.contextWindow, 131072);
+    // 32768 = qwen2.5 native max. The model swap to godcoder-7b made the old
+    // 131072 impossible: a 128K KV cache alone exceeds this machine's 8 GB VRAM.
+    assert.equal(config.contextWindow, 32768);
     assert.ok(config.outputReserveTokens >= 3072);
     assert.ok(chatLib.MODES.coding && chatLib.MODES.general);
 
@@ -146,7 +148,7 @@ async function test(name, fn) {
   });
 
   await test('callOllama sends num_ctx option without overriding Modelfile sampling', async () => {
-    assert.equal(config.contextWindow, 131072);
+    assert.equal(config.contextWindow, 32768);
     const server = require('node:http').createServer(async (req, res) => {
       let raw = '';
       for await (const chunk of req) raw += chunk;
@@ -164,7 +166,7 @@ async function test(name, fn) {
     try {
       const result = await chatLib.callOllama([{ role: 'user', content: 'hi' }]);
       const sent = JSON.parse(result.content);
-      assert.deepEqual(sent, { num_ctx: 131072 });
+      assert.deepEqual(sent, { num_ctx: 32768 });
     } finally {
       config.ollamaUrl = originalUrl;
       await new Promise((resolve) => server.close(resolve));
