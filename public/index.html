@@ -5,7 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="application-version" content="2.1.1">
-  <title>godcoder v2</title>
+  <title>godcoder — private AI chat by Jack Scott</title>
+  <meta name="description" content="Self-hosted, private AI chat powered by godcoder. Coding and General modes, live cited web search, and memories that never leave your machine.">
+  <meta property="og:title" content="godcoder — private AI chat">
+  <meta property="og:description" content="Self-hosted AI chat by Jack Scott: Coding + General modes, live web search with citations, local memories. Runs on your own hardware.">
+  <meta property="og:type" content="website">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
 </head>
@@ -22,7 +26,22 @@
           </svg>
           <span>godcoder</span>
         </div>
-        <p class="auth-tagline">Private chat with your local godcoder model in Coding or General (non-coding) mode. Text in, text out — no tools, no shell, no file access.</p>
+        <p class="auth-tagline">Private, self-hosted AI chat created by <strong>Jack Scott</strong> — powered by godcoder-7b. Your conversations, memories, and files never leave this machine.</p>
+
+        <div class="auth-features" aria-label="What godcoder does">
+          <div class="feature-chip">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+            <span><strong>Private by design</strong> — self-hosted, no telemetry</span>
+          </div>
+          <div class="feature-chip">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 13.5h5L9.5 21 18 10.5h-5.5L13 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            <span><strong>Coding + General modes</strong> — with live cited search</span>
+          </div>
+          <div class="feature-chip">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a7 7 0 0 1 7 7c0 2.5-1.2 4-2.5 5.5-.8 1-1.5 2-1.5 3.5h-6c0-1.5-.7-2.5-1.5-3.5C6.2 14 5 12.5 5 10a7 7 0 0 1 7-7z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 21h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span><strong>Memories you control</strong> — saved facts, never secrets</span>
+          </div>
+        </div>
 
         <div class="auth-tabs" role="tablist" aria-label="Login or sign up">
           <button id="auth-tab-login" class="auth-tab active" type="button" role="tab" aria-selected="true">Log in</button>
@@ -49,6 +68,18 @@
         <div id="signup-notice" class="auth-notice hidden">
           <strong>One account per device.</strong> Signing up from a device already linked to an account is refused.
           <p id="device-disclosure" class="device-disclosure"></p>
+        </div>
+
+        <div class="auth-alt">
+          <p class="auth-alt-title">No account? Run godcoder yourself — it's open:</p>
+          <code class="auth-alt-cmd" id="auth-alt-cmd">ollama run redwingedfalcon05/godcoder-7b</code>
+          <div class="auth-links">
+            <a href="https://ollama.com/redwingedfalcon05" target="_blank" rel="noopener">Ollama models</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://github.com/redwingedfalcon05-del/godcoder-web" target="_blank" rel="noopener">Source</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://discord.gg/Ntjs9MXvHZ" target="_blank" rel="noopener">Discord</a>
+          </div>
         </div>
 
         <p class="auth-footnote">Self-hosted on your tailnet · <span id="auth-model-name">godcoder</span></p>

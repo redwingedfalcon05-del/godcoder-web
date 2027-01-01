@@ -196,7 +196,7 @@ function createMockTavily(apiKey) {
           cssApplied: getComputedStyle(document.body).backgroundColor,
         };
       })()`);
-      assert.equal(info.title, 'godcoder v2');
+      assert.equal(info.title, 'godcoder — private AI chat by Jack Scott');
       assert.equal(info.secure, true);
       assert.equal(info.authVisible, true);
       assert.equal(info.mainHidden, true);
